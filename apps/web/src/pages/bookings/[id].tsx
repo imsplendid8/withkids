@@ -57,7 +57,7 @@ export default function BookingDetailPage() {
         setBooking(data);
       } catch (err) {
         console.error('예약 정보 로드 실패:', err);
-        setError('예약 정보를 불러올 수 없습니다.');
+        setError('예약 정보를 불러오지 못했어요.');
       } finally {
         setIsLoadingData(false);
       }
@@ -122,7 +122,7 @@ export default function BookingDetailPage() {
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
             <div className="flex gap-2">
               <FiAlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
-              <p className="text-red-800">{error || '예약을 찾을 수 없습니다.'}</p>
+              <p className="text-red-800">{error || '예약을 찾지 못했어요.'}</p>
             </div>
           </div>
         </div>
@@ -137,7 +137,7 @@ export default function BookingDetailPage() {
         await apiClient.cancelBooking(booking.id);
         router.push('/bookings');
       } catch (err) {
-        alert('예약 취소 중 오류가 발생했습니다.');
+        alert('예약을 취소하지 못했어요. 다시 해 주세요.');
         setIsSubmitting(false);
       }
     }

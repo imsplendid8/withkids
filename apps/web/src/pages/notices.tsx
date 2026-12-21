@@ -75,7 +75,7 @@ export default function NoticesPage() {
           <h1 className="text-3xl font-bold text-gray-900">기관 공지</h1>
           <p className="text-gray-600 mt-2">
             박물관·과학관 홈페이지 공지사항을 모았어요. 도슨트·교육 모집처럼 공공예약에 안 올라오는
-            소식을 확인하세요.
+            소식을 확인해 보세요.
           </p>
         </div>
 

@@ -54,7 +54,7 @@ export default function BookingsPage() {
         setBookings(Array.isArray(data) ? data : data.data || []);
       } catch (err) {
         console.error('예약 목록 로드 실패:', err);
-        setError('예약 정보를 불러올 수 없습니다.');
+        setError('예약 정보를 불러오지 못했어요.');
       } finally {
         setIsLoadingData(false);
       }
@@ -91,7 +91,7 @@ export default function BookingsPage() {
       }
     } catch (err) {
       console.error('검색 실패:', err);
-      setError('검색 중 오류가 발생했습니다.');
+      setError('검색하지 못했어요. 다시 해 주세요.');
     } finally {
       setIsLoadingData(false);
     }
@@ -139,7 +139,7 @@ export default function BookingsPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">예약 현황</h1>
-            <p className="text-gray-600 mt-2">아이들의 예약된 경험을 관리하세요</p>
+            <p className="text-gray-600 mt-2">신청한 프로그램을 한곳에서 챙겨요</p>
           </div>
 
           {/* View Mode Toggle */}
@@ -289,7 +289,7 @@ export default function BookingsPage() {
         ) : (
           <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
             <FiAlertCircle size={48} className="mx-auto mb-4 text-gray-300" />
-            <p className="text-gray-600 text-lg mb-4">예약된 프로그램이 없습니다</p>
+            <p className="text-gray-600 text-lg mb-4">아직 기록한 예약이 없어요</p>
             <button
               onClick={() => router.push('/experiences')}
               className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold"

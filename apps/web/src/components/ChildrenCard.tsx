@@ -30,7 +30,13 @@ export function ChildrenCard() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
-    setChildren(getChildren());
+    const saved = getChildren();
+    // 처음이면 바로 적을 수 있게 빈 칸 하나를 열어 둔다
+    setChildren(
+      saved.length
+        ? saved
+        : [{ id: `child-${Date.now()}`, name: defaultChildName(0), birthDate: '' }]
+    );
   }, []);
 
   const update = (index: number, patch: Partial<Child>) => {
@@ -49,7 +55,7 @@ export function ChildrenCard() {
   const handleSave = async () => {
     const invalid = children.find((c) => !c.name.trim() || !describe(c.birthDate));
     if (invalid) {
-      setMessage({ type: 'error', text: '모든 아이의 이름과 생일을 입력해주세요.' });
+      setMessage({ type: 'error', text: '아이마다 이름과 생일을 넣어 주세요.' });
       return;
     }
 
@@ -63,11 +69,11 @@ export function ChildrenCard() {
       if (user) setUser({ ...user, childrenAges });
       setMessage({
         type: 'success',
-        text: '저장했습니다. 프로그램 목록에서 아이별로 걸러 볼 수 있어요.',
+        text: '저장했어요. 프로그램 목록에서 아이별로 걸러 볼 수 있어요.',
       });
     } catch (error) {
       console.error('자녀 정보 저장 실패:', error);
-      setMessage({ type: 'error', text: '저장하지 못했습니다.' });
+      setMessage({ type: 'error', text: '저장하지 못했어요. 다시 해 주세요.' });
     } finally {
       setIsSaving(false);
     }
@@ -76,7 +82,7 @@ export function ChildrenCard() {
   return (
     <div className="bg-white rounded-lg shadow p-6 space-y-4">
       <div>
-        <h3 className="text-lg font-semibold text-gray-900">우리 아이</h3>
+        <h2 className="text-lg font-semibold text-gray-900">우리 아이</h2>
         <p className="text-sm text-gray-600 mt-1">
           생일을 넣으면 체험 날짜 기준 만 나이·학년으로 참여 가능 여부를 알려드려요.{' '}
           {CLOUD_ENABLED
@@ -91,7 +97,11 @@ export function ChildrenCard() {
         </p>
       )}
 
-      {children.length === 0 && <p className="text-sm text-gray-500">등록된 아이가 없습니다.</p>}
+      {children.length === 0 && (
+        <p className="text-sm text-gray-500">
+          아직 넣은 아이가 없어요. 아래 ‘아이 추가’를 눌러 이름과 생일을 넣어 주세요.
+        </p>
+      )}
 
       <div className="space-y-3">
         {children.map((child, index) => (
@@ -123,7 +133,7 @@ export function ChildrenCard() {
               </button>
             </div>
             <p className="text-sm text-gray-600">
-              {describe(child.birthDate) || '생일을 입력해주세요'}
+              {describe(child.birthDate) || '생일을 넣어 주세요'}
             </p>
           </div>
         ))}

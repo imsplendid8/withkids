@@ -290,7 +290,7 @@ export default function PlacesPage() {
         {tab === 'festivals' && <FestivalsTab today={today} />}
         <SourceNote
           sources={[]}
-          note="아이와 직접 다녀온 곳을 정리한 목록이에요 (2026년 10월). 운영 시간·요금·나이 조건은 방문 전에 꼭 확인하세요."
+          note="아이와 직접 다녀온 곳을 정리한 목록이에요 (2026년 10월). 운영 시간·요금·나이 조건은 방문 전에 꼭 확인해 주세요."
         />
       </div>
 
@@ -541,13 +541,13 @@ function ToursTab({ kids, today }: { kids: Child[]; today: Date }) {
   return (
     <div className="space-y-5">
       <p className="text-sm text-gray-600">
-        공장·기관 견학은 나이 제한이 있는 곳이 많아요. 예약 조건은 바뀔 수 있으니 신청 전에
-        확인하세요.
+        공장·기관 견학은 나이 제한이 있는 곳이 많아요. 예약 조건은 바뀔 수 있으니 신청 전에 확인해
+        주세요.
       </p>
       {kids.length === 0 && (
         <p className="text-sm text-gray-600 bg-gray-100 rounded-xl p-3">
-          <Link href="/profile" className="text-blue-600 font-medium">
-            프로필
+          <Link href="/profile#children" className="text-blue-600 font-medium">
+            내 정보
           </Link>
           에 아이 생일을 넣으면 아이마다 갈 수 있는지 알려 줘요.
         </p>
@@ -609,7 +609,7 @@ function FestivalsTab({ today }: { today: Date }) {
         <Link href="/festivals" className="text-blue-600 font-medium">
           축제 일정
         </Link>
-        이나 공식 안내에서 확인하세요.
+        이나 공식 안내에서 확인해 주세요.
       </p>
       {order.map((m) => {
         const list = GUIDE_FESTIVALS.filter((f) => f.months.includes(m));

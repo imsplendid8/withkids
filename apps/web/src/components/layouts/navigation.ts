@@ -28,7 +28,7 @@ export const NAV_LINKS: NavLink[] = [
   { href: '/places', label: '가볼 만한 곳', icon: FiMapPin },
   { href: '/notices', label: '기관 공지', icon: FiFileText },
   { href: '/bookings', label: '예약 관리', icon: FiClipboard },
-  { href: '/profile', label: '프로필', icon: FiUser },
+  { href: '/profile', label: '내 정보', icon: FiUser },
 ];
 
 /** 휴대폰 아래 탭 (나머지는 "더보기"=설정 화면에 모은다) */
@@ -46,7 +46,7 @@ export const MORE_LINKS: NavLink[] = [
   { href: '/paid', label: '유료 체험', icon: FiTag },
   { href: '/notices', label: '기관 공지', icon: FiFileText },
   { href: '/notifications', label: '알림', icon: FiBell },
-  { href: '/profile', label: '프로필 · 아이 정보', icon: FiUser },
+  { href: '/profile', label: '내 정보 · 우리 아이', icon: FiUser },
 ];
 
 export const SETTINGS_ICON = FiSettings;

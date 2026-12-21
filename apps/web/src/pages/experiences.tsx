@@ -176,7 +176,7 @@ export default function ExperiencesPage() {
         console.error('프로그램 데이터 로드 실패:', err);
         setExperiences([]);
         setTotalResults(0);
-        setError('프로그램 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
+        setError('프로그램 목록을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.');
       } finally {
         setIsLoadingData(false);
       }
@@ -473,8 +473,8 @@ export default function ExperiencesPage() {
             <p className="text-sm font-semibold text-gray-900">누가 갈 수 있나요?</p>
             {children.length === 0 ? (
               <p className="text-sm text-gray-600">
-                <Link href="/profile" className="text-blue-600 underline">
-                  프로필 → 자녀
+                <Link href="/profile#children" className="text-blue-600 underline">
+                  내 정보 → 우리 아이
                 </Link>
                 에 아이 생일을 넣으면 아이별로 참여 가능한 프로그램만 골라 볼 수 있어요.
               </p>
@@ -620,7 +620,9 @@ export default function ExperiencesPage() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 text-gray-600">검색 결과가 없습니다.</div>
+          <div className="text-center py-12 text-gray-600">
+            조건에 맞는 프로그램이 없어요. 필터를 줄여 보세요.
+          </div>
         )}
 
         {/* Pagination */}

@@ -50,7 +50,7 @@ export default function BookingReviewPage() {
         setBooking(data);
       } catch (err) {
         console.error('예약 정보 로드 실패:', err);
-        setError('예약 정보를 불러올 수 없습니다.');
+        setError('예약 정보를 불러오지 못했어요.');
       } finally {
         setIsLoadingData(false);
       }
@@ -110,7 +110,7 @@ export default function BookingReviewPage() {
       }, 2000);
     } catch (err) {
       console.error('리뷰 제출 실패:', err);
-      setError('리뷰 제출 중 오류가 발생했습니다.');
+      setError('후기를 저장하지 못했어요. 다시 해 주세요.');
     } finally {
       setIsSubmitting(false);
     }
@@ -125,7 +125,7 @@ export default function BookingReviewPage() {
               <FiCheck className="text-green-600" size={40} />
             </div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              리뷰가 등록되었습니다!
+              후기를 남겼어요!
             </h1>
             <p className="text-gray-600 mb-8">
               소중한 리뷰 감사합니다. 예약 상세 페이지로 이동합니다.
@@ -238,7 +238,7 @@ export default function BookingReviewPage() {
             <textarea
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
-              placeholder="예: 아이가 정말 즐거워했어요. 선생님이 친절하고 설명도 재미있게 해주셨습니다."
+              placeholder="예: 아이가 정말 즐거워했어요. 선생님이 친절하고 설명도 재미있게 해 주셨어요."
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
               rows={6}
             />

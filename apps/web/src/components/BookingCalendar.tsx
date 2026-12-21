@@ -90,7 +90,7 @@ export function BookingCalendar({ bookings, onBookingUpdate }: BookingCalendarPr
       setSelectedEvent(null);
     } catch (err) {
       console.error('예약 일정 변경 실패:', err);
-      setError('예약 일정을 변경할 수 없습니다. 다시 시도해주세요.');
+      setError('예약 날짜를 바꾸지 못했어요. 다시 해 주세요.');
     } finally {
       setIsUpdating(false);
     }
@@ -160,14 +160,14 @@ export function BookingCalendar({ bookings, onBookingUpdate }: BookingCalendarPr
               work_week: '업무주',
               yesterday: '어제',
               tomorrow: '내일',
-              noEventsInRange: '이 기간에 예약된 프로그램이 없습니다.',
+              noEventsInRange: '이 기간에는 예약이 없어요.',
               showMore: (total: number) => `+${total}개 더보기`,
             }}
           />
         </div>
 
         <div className="mt-4 pt-4 border-t border-gray-200 text-sm text-gray-600">
-          <p>💡 팁: 날짜를 클릭하여 예약을 새로운 날짜로 이동할 수 있습니다.</p>
+          <p>💡 팁: 예약을 눌러 다른 날짜로 옮길 수 있어요.</p>
         </div>
       </div>
 
@@ -190,7 +190,7 @@ export function BookingCalendar({ bookings, onBookingUpdate }: BookingCalendarPr
           </div>
 
           <p className="text-sm text-gray-600 mb-4">
-            새로운 날짜를 선택하여 예약을 변경하세요.
+            새 날짜를 고르면 예약이 옮겨져요.
           </p>
 
           {isUpdating && (

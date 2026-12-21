@@ -46,7 +46,7 @@ export default function BookingCreatePage() {
         setExperience(data);
       } catch (err) {
         console.error('프로그램 정보 로드 실패:', err);
-        setError('프로그램 정보를 불러올 수 없습니다.');
+        setError('프로그램 정보를 불러오지 못했어요.');
       } finally {
         setIsSubmitting(false);
       }
@@ -124,7 +124,7 @@ export default function BookingCreatePage() {
       setStep('success');
     } catch (err) {
       console.error('예약 생성 실패:', err);
-      setError('예약 생성 중 오류가 발생했습니다.');
+      setError('예약을 저장하지 못했어요. 다시 해 주세요.');
     } finally {
       setIsSubmitting(false);
     }
@@ -156,7 +156,7 @@ export default function BookingCreatePage() {
         {step === 'success' && (
           <div className="text-center space-y-6 py-12">
             <div className="text-6xl">✅</div>
-            <h1 className="text-2xl font-bold text-gray-900">예약이 완료되었습니다!</h1>
+            <h1 className="text-2xl font-bold text-gray-900">예약을 기록했어요!</h1>
             <p className="text-gray-600">예약 번호: {confirmationNumber || bookingId}</p>
             <div className="flex gap-4 justify-center">
               <button
