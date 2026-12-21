@@ -4,6 +4,7 @@ import { daysFromToday, parseYmd, toLocalYmd } from './bookingDates';
 import { CHILDREN_KEY, getChildren, isValidChild } from './children';
 import { bookingState, servicePeriodOverlaps, type BookingState } from './programInfo';
 import { periodRange } from './festivals';
+import { loadProgramDescription } from './programDetails';
 import {
   evaluateProgram,
   matchesEligibility,
@@ -65,6 +66,8 @@ interface ProgramsFile {
     completedAt: string;
   }>;
   programs: StaticProgram[];
+  /** 설명을 program-details/<번호>.json 묶음으로 나눴을 때 묶음 수 (예전 파일에는 없다) */
+  detailBuckets?: number;
 }
 
 type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
@@ -414,7 +417,7 @@ export class LocalApiClient implements ApiClientContract {
     let list = programs.filter((p) => {
       if (search) {
         const haystack =
-          `${p.programName} ${p.institutionName} ${p.description ?? ''} ${p.targetInfo ?? ''}`.toLowerCase();
+          `${p.programName} ${p.institutionName} ${p.description ?? ''} ${p.targetInfo ?? ''} ${p.category ?? ''}`.toLowerCase();
         if (!haystack.includes(search)) return false;
       }
       if (area && (p.area || '') !== area) return false;
@@ -505,9 +508,14 @@ export class LocalApiClient implements ApiClientContract {
   }
 
   async getExperienceById(id: string) {
-    const { programs } = await loadPrograms();
+    const { programs, detailBuckets = 0 } = await loadPrograms();
     const program = programs.find((p) => p.id === id);
-    if (program) return toExperience(program);
+    if (program) {
+      // 설명은 목록 파일에 없고 묶음 파일에 따로 있다
+      const description =
+        program.description ?? (await loadProgramDescription(program.id, detailBuckets));
+      return toExperience({ ...program, description });
+    }
 
     // 목록에서 사라진 프로그램이라도 예약해 둔 적이 있으면 그때 정보를 보여준다
     const booked = this.bookings().find((b) => b.experienceId === id);
