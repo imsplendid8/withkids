@@ -10,6 +10,7 @@ import { isOperator } from '@/lib/operator';
 import { dDayLabel, daysFromToday, formatMonthDay, formatTime } from '@/lib/bookingDates';
 import { FiBookmark, FiClock, FiExternalLink, FiMapPin } from 'react-icons/fi';
 import { festivalsInMonth, loadMyPlaces, type MyPlaces } from '@/lib/placeGuide';
+import { ThisWeekCard } from '@/components/ThisWeekCard';
 
 interface ScheduleRun {
   id: string;
@@ -88,6 +89,9 @@ export default function DashboardPage() {
           </h1>
         </section>
 
+        {/* 이번 주 우리 아이가 갈 수 있는 곳 (아이 생일이 없으면 넣는 곳으로 안내) */}
+        <ThisWeekCard />
+
         {/* 요약 */}
         <section className="grid grid-cols-2 lg:grid-cols-3 gap-4">
           <StatCard
@@ -114,7 +118,7 @@ export default function DashboardPage() {
           {isLoadingData ? (
             <p className="text-gray-500 py-8 text-center">불러오는 중...</p>
           ) : scheduleError ? (
-            <p className="text-red-600 py-8 text-center">접수 일정을 불러오지 못했습니다.</p>
+            <p className="text-red-600 py-8 text-center">접수 일정을 불러오지 못했어요.</p>
           ) : schedule.length === 0 ? (
             <p className="text-gray-600 py-8 text-center text-sm">
               지금 확인된 접수 일정이 없어요.

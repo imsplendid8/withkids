@@ -65,7 +65,7 @@ export default function NotificationsPage() {
         setNotifications(mappedNotifications);
       } catch (err) {
         console.error('알림 로드 실패:', err);
-        setError('알림을 불러올 수 없습니다.');
+        setError('알림을 불러오지 못했어요.');
       } finally {
         setIsLoadingData(false);
       }
@@ -156,7 +156,7 @@ export default function NotificationsPage() {
         {/* Page Header */}
         <div>
           <h1 className="text-3xl font-bold text-gray-900">알림</h1>
-          <p className="text-gray-600 mt-2">프로그램과 예약 관련 알림을 확인하세요</p>
+          <p className="text-gray-600 mt-2">접수 시작·마감과 예약 일정을 알려 드려요</p>
         </div>
 
         {/* Filter Stats */}
@@ -296,7 +296,7 @@ export default function NotificationsPage() {
         ) : (
           <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
             <FiBell size={48} className="mx-auto mb-4 text-gray-300" />
-            <p className="text-gray-600 text-lg">알림이 없습니다</p>
+            <p className="text-gray-600 text-lg">새 알림이 없어요</p>
           </div>
         )}
       </div>

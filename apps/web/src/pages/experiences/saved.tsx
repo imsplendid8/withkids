@@ -50,7 +50,7 @@ export default function SavedExperiencesPage() {
         <div>
           <h1 className="text-3xl font-bold text-gray-900">저장된 프로그램</h1>
           <p className="text-gray-600 mt-2">
-            관심 있는 프로그램을 모았습니다 ({bookmarks.length}개)
+            관심 있는 프로그램을 모았어요 ({bookmarks.length}개)
           </p>
         </div>
 
@@ -135,7 +135,7 @@ export default function SavedExperiencesPage() {
         ) : (
           <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
             <FiBookmark size={48} className="mx-auto mb-4 text-gray-300" />
-            <p className="text-gray-600 text-lg mb-4">저장된 프로그램이 없습니다</p>
+            <p className="text-gray-600 text-lg mb-4">아직 찜한 프로그램이 없어요</p>
             <button
               onClick={() => router.push('/experiences')}
               className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold"

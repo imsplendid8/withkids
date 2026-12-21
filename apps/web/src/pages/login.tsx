@@ -44,7 +44,7 @@ export default function LoginPage() {
           ? '로그인 창이 닫혔어요. 다시 눌러 주세요.'
           : code === 'auth/unauthorized-domain'
             ? '이 주소가 Firebase 승인된 도메인에 없어요. 설정을 확인해 주세요.'
-            : '구글 로그인에 실패했습니다.'
+            : '구글 로그인을 하지 못했어요. 잠시 뒤 다시 해 주세요.'
       );
     } finally {
       setIsLoading(false);
@@ -128,7 +128,7 @@ export default function LoginPage() {
       router.push('/dashboard');
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
-      setError(error.response?.data?.message || '로그인에 실패했습니다.');
+      setError(error.response?.data?.message || '로그인하지 못했어요. 잠시 뒤 다시 해 주세요.');
     } finally {
       setIsLoading(false);
     }
@@ -141,7 +141,7 @@ export default function LoginPage() {
           {/* Logo */}
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-blue-600">WITHKIDS</h1>
-            <p className="text-gray-600 mt-2">아이들의 경험을 예약하세요</p>
+            <p className="text-gray-600 mt-2">아이와 갈 곳을 한눈에</p>
           </div>
 
           {/* Form */}

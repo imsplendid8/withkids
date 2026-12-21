@@ -1,298 +1,179 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { FiEdit2, FiSave, FiX } from 'react-icons/fi';
 import { useAuthStore } from '@/store/authStore';
 import { apiClient } from '@/lib/api';
+import { CLOUD_ENABLED } from '@/lib/cloud';
+import { STATIC_MODE } from '@/lib/staticMode';
 import { MainLayout } from '@/components/layouts/MainLayout';
 import { DataBackupCard } from '@/components/DataBackupCard';
 import { ChildrenCard } from '@/components/ChildrenCard';
-import { STATIC_MODE } from '@/lib/staticMode';
-import { FiEdit2, FiSave, FiX, FiLock } from 'react-icons/fi';
 
+/**
+ * 내 정보: 부르는 이름, 로그인 계정, 우리 아이(생일), 백업.
+ * /profile#children 으로 들어오면 우리 아이 칸으로 바로 내려간다.
+ */
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, isLoading, isAuthenticated, setUser } = useAuthStore();
-  const [isEditing, setIsEditing] = useState(false);
-  const [activeTab, setActiveTab] = useState<
-    'profile' | 'children' | 'notifications' | 'password' | 'backup'
-  >('profile');
-  const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [formData, setFormData] = useState({
-    profileName: '',
-    email: '',
-  });
-  const [password, setPassword] = useState({
-    current: '',
-    new: '',
-    confirm: '',
-  });
+  const { user, isLoading, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push('/login');
-    }
+    if (!isLoading && !isAuthenticated) router.push('/login');
   }, [isAuthenticated, isLoading, router]);
 
+  // 화면이 그려진 뒤 #children 위치로
   useEffect(() => {
-    if (user) {
-      setFormData({
-        profileName: user.profileName || '',
-        email: user.email || '',
-      });
-    }
-  }, [user]);
+    if (isLoading || !isAuthenticated) return;
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }, [isLoading, isAuthenticated]);
 
   if (isLoading || !isAuthenticated) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-lg text-gray-600">로딩 중...</div>
+        <div className="text-lg text-gray-600">불러오는 중...</div>
       </div>
     );
   }
 
-  const handleSaveProfile = async () => {
+  const email = user?.email?.trim();
+
+  return (
+    <MainLayout>
+      <div className="max-w-2xl mx-auto space-y-6">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">내 정보</h1>
+          <p className="text-sm text-gray-600 mt-1">
+            아이 생일을 넣어 두면 갈 수 있는 프로그램만 골라 볼 수 있어요.
+          </p>
+        </div>
+
+        <NameCard />
+
+        <section className="bg-white rounded-lg shadow p-6">
+          <h2 className="text-lg font-semibold text-gray-900">저장 위치</h2>
+          {CLOUD_ENABLED && email ? (
+            <p className="text-sm text-gray-600 mt-1">
+              <span className="font-medium text-gray-900">{email}</span> 구글 계정으로 로그인했어요.
+              예약·찜·아이 정보가 이 계정에 저장돼서 다른 기기에서도 똑같이 보여요.
+            </p>
+          ) : (
+            <p className="text-sm text-gray-600 mt-1">
+              로그인하지 않아서 이 기기(브라우저)에만 저장돼요. 기기를 바꾸기 전에 아래 백업으로
+              파일을 받아 두세요.
+            </p>
+          )}
+          <p className="text-sm mt-3">
+            <Link href="/settings" className="text-blue-600">
+              로그아웃·탈퇴는 더보기 → 설정에서 할 수 있어요
+            </Link>
+          </p>
+        </section>
+
+        <div id="children" className="scroll-mt-20">
+          <ChildrenCard />
+        </div>
+
+        {STATIC_MODE && <DataBackupCard />}
+      </div>
+    </MainLayout>
+  );
+}
+
+/** 홈 인사말에 쓰는 이름 */
+function NameCard() {
+  const { user, setUser } = useAuthStore();
+  const [isEditing, setIsEditing] = useState(false);
+  const [name, setName] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    setName(user?.profileName || '');
+  }, [user?.profileName]);
+
+  const save = async () => {
+    const trimmed = name.trim();
     try {
       setIsSaving(true);
       setMessage(null);
       const childrenAges = user?.childrenAges ?? [];
-      await apiClient.updateProfile(formData.profileName, childrenAges);
-      setMessage({ type: 'success', text: '프로필이 저장되었습니다.' });
+      await apiClient.updateProfile(trimmed, childrenAges);
+      if (user) setUser({ ...user, profileName: trimmed, childrenAges });
       setIsEditing(false);
-      if (user) {
-        setUser({ ...user, profileName: formData.profileName, childrenAges });
-      }
+      setMessage({ type: 'success', text: '저장했어요.' });
     } catch (error) {
-      console.error('프로필 저장 실패:', error);
-      setMessage({ type: 'error', text: '프로필 저장에 실패했습니다.' });
+      console.error('이름 저장 실패:', error);
+      setMessage({ type: 'error', text: '저장하지 못했어요. 다시 해 주세요.' });
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleCancel = () => {
-    if (user) {
-      setFormData({
-        profileName: user.profileName || '',
-        email: user.email || '',
-      });
-    }
-    setIsEditing(false);
-  };
-
   return (
-    <MainLayout>
-      <div className="max-w-2xl mx-auto space-y-8">
-        {/* Messages */}
-        {message && (
-          <div
-            className={`rounded-lg p-4 ${
-              message.type === 'success'
-                ? 'bg-green-50 border border-green-200'
-                : 'bg-red-50 border border-red-200'
-            }`}
-          >
-            <p className={message.type === 'success' ? 'text-green-800' : 'text-red-800'}>
-              {message.text}
-            </p>
-          </div>
-        )}
+    <section className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-lg font-semibold text-gray-900">부르는 이름</h2>
+      <p className="text-sm text-gray-600 mt-1">홈 화면 인사에 써요.</p>
 
-        {/* Page Header */}
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">프로필 설정</h1>
-          <p className="text-gray-600 mt-2">계정 정보를 관리하세요</p>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-2 border-b border-gray-200">
-          {/* 로그인이 없는 정적 배포에서는 비밀번호 대신 백업 탭 */}
-          {(
-            ['profile', 'children', 'notifications', STATIC_MODE ? 'backup' : 'password'] as const
-          ).map((tab) => (
+      {isEditing ? (
+        <div className="mt-3 space-y-3">
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="예: 서윤이네"
+            aria-label="부르는 이름"
+            maxLength={20}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
+          <div className="flex gap-2">
             <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 font-medium border-b-2 transition-colors ${
-                activeTab === tab
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
-              }`}
+              onClick={save}
+              disabled={isSaving}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
             >
-              {tab === 'profile' && '프로필'}
-              {tab === 'children' && '자녀'}
-              {tab === 'notifications' && '알림'}
-              {tab === 'password' && '비밀번호'}
-              {tab === 'backup' && '백업'}
+              <FiSave size={16} />
+              {isSaving ? '저장 중...' : '저장'}
             </button>
-          ))}
+            <button
+              onClick={() => {
+                setName(user?.profileName || '');
+                setIsEditing(false);
+              }}
+              disabled={isSaving}
+              className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+            >
+              <FiX size={16} />
+              취소
+            </button>
+          </div>
         </div>
+      ) : (
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <p className="text-lg text-gray-900">
+            {user?.profileName || <span className="text-gray-400">아직 없어요 (보호자님)</span>}
+          </p>
+          <button
+            onClick={() => {
+              setIsEditing(true);
+              setMessage(null);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+          >
+            <FiEdit2 size={14} />
+            바꾸기
+          </button>
+        </div>
+      )}
 
-        {/* Profile Tab */}
-        {activeTab === 'profile' && (
-          <div className="bg-white rounded-lg shadow p-6 space-y-6">
-            {!isEditing ? (
-              <>
-                <div className="flex justify-between items-start">
-                  <div className="space-y-4 flex-1">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        프로필 이름
-                      </label>
-                      <p className="text-lg text-gray-900">{formData.profileName}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">이메일</label>
-                      <p className="text-lg text-gray-900">{formData.email}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">가입일</label>
-                      <p className="text-lg text-gray-900">
-                        {user?.createdAt
-                          ? new Date(user.createdAt).toLocaleDateString('ko-KR')
-                          : '-'}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                  >
-                    <FiEdit2 size={18} />
-                    수정
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      프로필 이름
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.profileName}
-                      onChange={(e) => setFormData({ ...formData, profileName: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">이메일</label>
-                    <input
-                      type="email"
-                      value={formData.email}
-                      disabled
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed"
-                    />
-                    <p className="text-xs text-gray-500 mt-1">이메일은 변경할 수 없습니다</p>
-                  </div>
-                </div>
-                <div className="flex gap-2 pt-4">
-                  <button
-                    onClick={handleSaveProfile}
-                    disabled={isSaving}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    <FiSave size={18} />
-                    {isSaving ? '저장 중...' : '저장'}
-                  </button>
-                  <button
-                    onClick={handleCancel}
-                    disabled={isSaving}
-                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    <FiX size={18} />
-                    취소
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-        {activeTab === 'children' && <ChildrenCard />}
-
-        {/* Notifications Tab */}
-        {activeTab === 'notifications' && (
-          <div className="bg-white rounded-lg shadow p-6 space-y-4">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">알림 설정</h3>
-            <div className="space-y-4">
-              {[
-                { id: 'booking', label: '예약 관련 알림', description: '예약 확인, 취소 등' },
-                {
-                  id: 'new_program',
-                  label: '신규 프로그램 알림',
-                  description: '관심 분야 신규 프로그램',
-                },
-                { id: 'reminder', label: '일정 미리알림', description: '예정된 프로그램 상기' },
-                { id: 'email', label: '이메일 알림', description: '이메일을 통한 알림' },
-              ].map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
-                >
-                  <div>
-                    <p className="font-medium text-gray-900">{item.label}</p>
-                    <p className="text-sm text-gray-600">{item.description}</p>
-                  </div>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      defaultChecked={item.id !== 'email'}
-                      className="w-5 h-5 rounded"
-                    />
-                  </label>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Password Tab */}
-        {activeTab === 'password' && (
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  현재 비밀번호
-                </label>
-                <input
-                  type="password"
-                  value={password.current}
-                  onChange={(e) => setPassword({ ...password, current: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">새 비밀번호</label>
-                <input
-                  type="password"
-                  value={password.new}
-                  onChange={(e) => setPassword({ ...password, new: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  새 비밀번호 확인
-                </label>
-                <input
-                  type="password"
-                  value={password.confirm}
-                  onChange={(e) => setPassword({ ...password, confirm: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-              <button className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors mt-6">
-                <FiLock size={18} />
-                비밀번호 변경
-              </button>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'backup' && <DataBackupCard />}
-      </div>
-    </MainLayout>
+      {message && (
+        <p
+          className={`text-sm mt-2 ${message.type === 'success' ? 'text-green-700' : 'text-red-600'}`}
+        >
+          {message.text}
+        </p>
+      )}
+    </section>
   );
 }

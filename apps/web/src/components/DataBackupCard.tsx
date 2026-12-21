@@ -22,7 +22,7 @@ export function DataBackupCard() {
     link.download = `withdkis-backup-${toLocalYmd(new Date())}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    setMessage({ type: 'success', text: '백업 파일을 저장했습니다.' });
+    setMessage({ type: 'success', text: '백업 파일을 저장했어요.' });
   };
 
   const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -40,13 +40,13 @@ export function DataBackupCard() {
       const { bookings } = importLocalData(JSON.parse(await file.text()));
       setMessage({
         type: 'success',
-        text: `예약 ${bookings}건을 불러왔습니다. 화면을 새로고침합니다.`,
+        text: `예약 ${bookings}건을 불러왔어요. 화면을 새로 고칠게요.`,
       });
       setTimeout(() => window.location.reload(), 1200);
     } catch (error) {
       setMessage({
         type: 'error',
-        text: error instanceof SyntaxError ? '파일을 읽을 수 없습니다.' : (error as Error).message,
+        text: error instanceof SyntaxError ? '파일을 읽지 못했어요. WITHKIDS 백업 파일인지 확인해 주세요.' : (error as Error).message,
       });
     }
   };

@@ -81,7 +81,7 @@ export default function ExperienceDetailPage() {
         }
       } catch (err) {
         console.error('프로그램 정보 로드 실패:', err);
-        setError('프로그램 정보를 불러올 수 없습니다.');
+        setError('프로그램 정보를 불러오지 못했어요.');
       } finally {
         setIsLoadingData(false);
       }
@@ -120,7 +120,7 @@ export default function ExperienceDetailPage() {
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
             <div className="flex gap-2">
               <FiAlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
-              <p className="text-red-800">{error || '프로그램을 찾을 수 없습니다.'}</p>
+              <p className="text-red-800">{error || '프로그램을 찾지 못했어요. 접수가 끝나 목록에서 빠졌을 수 있어요.'}</p>
             </div>
           </div>
         </div>

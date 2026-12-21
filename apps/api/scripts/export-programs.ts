@@ -1,6 +1,6 @@
 /**
  * 서울시 공공서비스예약(교육체험·문화행사)에서 프로그램을 모아
- * 정적 웹(GitHub Pages)이 읽는 JSON 한 파일로 쓴다.
+ * 정적 웹(GitHub Pages)이 읽는 JSON으로 쓴다 (목록 파일 + 설명 묶음 파일).
  *
  *   npm run export:programs --workspace=apps/api -- <출력 경로>
  *
@@ -11,6 +11,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { SeoulPublicServiceAdapter } from '../src/crawler/adapters/seoul-public-service.adapter';
 import { collectPrograms } from '../src/crawler/static-export';
+import { splitProgramDetails } from '../src/crawler/program-details';
 
 async function main() {
   const outPath = path.resolve(process.cwd(), process.argv[2] ?? 'programs.json');
@@ -26,8 +27,14 @@ async function main() {
     }
   }
 
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, JSON.stringify(result));
+  // 목록(programs.json)은 가볍게, 긴 설명은 program-details/<번호>.json 묶음으로 나눈다
+  const { list, details } = splitProgramDetails(result);
+  const detailDir = path.join(path.dirname(outPath), 'program-details');
+  fs.mkdirSync(detailDir, { recursive: true });
+  fs.writeFileSync(outPath, JSON.stringify(list));
+  details.forEach((bucket, index) => {
+    fs.writeFileSync(path.join(detailDir, `${index}.json`), JSON.stringify(bucket));
+  });
 
   console.log(`프로그램 ${result.programs.length}건 → ${outPath}`);
   for (const source of result.sources) {

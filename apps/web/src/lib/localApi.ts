@@ -4,6 +4,7 @@ import { daysFromToday, parseYmd, toLocalYmd } from './bookingDates';
 import { CHILDREN_KEY, getChildren, isValidChild } from './children';
 import { bookingState, servicePeriodOverlaps, type BookingState } from './programInfo';
 import { periodRange } from './festivals';
+import { loadProgramDescription } from './programDetails';
 import {
   evaluateProgram,
   matchesEligibility,
@@ -65,6 +66,8 @@ interface ProgramsFile {
     completedAt: string;
   }>;
   programs: StaticProgram[];
+  /** 설명을 program-details/<번호>.json 묶음으로 나눴을 때 묶음 수 (예전 파일에는 없다) */
+  detailBuckets?: number;
 }
 
 type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
@@ -203,7 +206,7 @@ export function importLocalData(data: unknown): { bookings: number } {
     !Array.isArray(backup.bookings) ||
     !Array.isArray(backup.reviews)
   ) {
-    throw new Error('WITHKIDS 백업 파일이 아닙니다.');
+    throw new Error('WITHKIDS 백업 파일이 아니에요.');
   }
   if (backup.profile) write(KEY.profile, backup.profile);
   write(KEY.bookings, backup.bookings);
@@ -281,6 +284,14 @@ function toExperience(
   };
 }
 
+/** 오늘부터 이번 주 일요일까지 (일요일이면 오늘 하루) */
+export function thisWeekRange(now: Date): [string, string] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const sunday = new Date(today);
+  sunday.setDate(today.getDate() + ((7 - today.getDay()) % 7));
+  return [toLocalYmd(today), toLocalYmd(sunday)];
+}
+
 /** 서울형 키즈카페 (회차 예약이 많아 목록을 가득 채운다) */
 export function isSeoulKidsCafe(program: {
   programName: string;
@@ -322,15 +333,15 @@ export class LocalApiClient implements ApiClientContract {
   }
 
   async register(): Promise<never> {
-    throw httpError(400, '이 버전은 로그인 없이 사용합니다.');
+    throw httpError(400, '이 버전은 로그인 없이 써요.');
   }
 
   async login(): Promise<never> {
-    throw httpError(400, '이 버전은 로그인 없이 사용합니다.');
+    throw httpError(400, '이 버전은 로그인 없이 써요.');
   }
 
   async refreshToken(): Promise<never> {
-    throw httpError(400, '이 버전은 로그인 없이 사용합니다.');
+    throw httpError(400, '이 버전은 로그인 없이 써요.');
   }
 
   async getMe() {
@@ -343,7 +354,7 @@ export class LocalApiClient implements ApiClientContract {
   }
 
   async updatePassword(): Promise<never> {
-    throw httpError(400, '이 버전은 비밀번호를 쓰지 않습니다.');
+    throw httpError(400, '이 버전은 비밀번호를 쓰지 않아요.');
   }
 
   // 프로필·설정
@@ -392,7 +403,7 @@ export class LocalApiClient implements ApiClientContract {
     const area = params.area ? String(params.area) : '';
     // 접수: available(접수 중+예정) / open / soon / all
     const booking = params.booking ? String(params.booking) : 'all';
-    // 이용일: today / weekend
+    // 이용일: today / weekend / week(오늘부터 이번 일요일까지)
     const useDate = params.useDate ? String(params.useDate) : '';
     // 당일: online(당일 온라인 예약) / any(당일 예약 또는 현장 접수)
     const sameDay = params.sameDay ? String(params.sameDay) : '';
@@ -403,7 +414,9 @@ export class LocalApiClient implements ApiClientContract {
         ? [toLocalYmd(now), toLocalYmd(now)]
         : useDate === 'weekend'
           ? periodRange('weekend', now)
-          : null;
+          : useDate === 'week'
+            ? thisWeekRange(now)
+            : null;
     const matchesBooking = (state: BookingState) =>
       booking === 'all' || (booking === 'available' ? state !== 'closed' : state === booking);
     const limit = Number(params.limit) || 12;
@@ -414,7 +427,7 @@ export class LocalApiClient implements ApiClientContract {
     let list = programs.filter((p) => {
       if (search) {
         const haystack =
-          `${p.programName} ${p.institutionName} ${p.description ?? ''} ${p.targetInfo ?? ''}`.toLowerCase();
+          `${p.programName} ${p.institutionName} ${p.description ?? ''} ${p.targetInfo ?? ''} ${p.category ?? ''}`.toLowerCase();
         if (!haystack.includes(search)) return false;
       }
       if (area && (p.area || '') !== area) return false;
@@ -505,14 +518,19 @@ export class LocalApiClient implements ApiClientContract {
   }
 
   async getExperienceById(id: string) {
-    const { programs } = await loadPrograms();
+    const { programs, detailBuckets = 0 } = await loadPrograms();
     const program = programs.find((p) => p.id === id);
-    if (program) return toExperience(program);
+    if (program) {
+      // 설명은 목록 파일에 없고 묶음 파일에 따로 있다
+      const description =
+        program.description ?? (await loadProgramDescription(program.id, detailBuckets));
+      return toExperience({ ...program, description });
+    }
 
     // 목록에서 사라진 프로그램이라도 예약해 둔 적이 있으면 그때 정보를 보여준다
     const booked = this.bookings().find((b) => b.experienceId === id);
     if (booked) return booked.experience;
-    throw httpError(404, '프로그램을 찾을 수 없습니다.');
+    throw httpError(404, '프로그램을 찾지 못했어요. 접수가 끝나 목록에서 빠졌을 수 있어요.');
   }
 
   // 예약
@@ -531,9 +549,9 @@ export class LocalApiClient implements ApiClientContract {
     specialRequests?: string;
     totalPrice?: number;
   }) {
-    if (!YMD.test(data.experienceDate)) throw httpError(400, '체험 날짜를 선택해주세요.');
+    if (!YMD.test(data.experienceDate)) throw httpError(400, '체험 날짜를 골라 주세요.');
     if (!data.selectedChildren?.length)
-      throw httpError(400, '최소 1명 이상의 자녀 정보를 입력해주세요.');
+      throw httpError(400, '함께 갈 아이를 한 명 이상 골라 주세요.');
 
     const experience = await this.getExperienceById(data.experienceId);
     const stamp = toLocalYmd(new Date()).replace(/-/g, '');
@@ -568,7 +586,7 @@ export class LocalApiClient implements ApiClientContract {
 
   async getBookingById(id: string) {
     const booking = this.bookings().find((b) => b.id === id);
-    if (!booking) throw httpError(404, '예약을 찾을 수 없습니다.');
+    if (!booking) throw httpError(404, '예약을 찾지 못했어요.');
     return booking;
   }
 
@@ -611,7 +629,7 @@ export class LocalApiClient implements ApiClientContract {
   async updateBooking(id: string, data: Record<string, unknown>) {
     const bookings = this.bookings();
     const booking = bookings.find((b) => b.id === id);
-    if (!booking) throw httpError(404, '예약을 찾을 수 없습니다.');
+    if (!booking) throw httpError(404, '예약을 찾지 못했어요.');
 
     // 서버와 같이 날짜와 요청사항만 바꿀 수 있다
     if (data.experienceDate !== undefined) {
@@ -628,7 +646,7 @@ export class LocalApiClient implements ApiClientContract {
   async cancelBooking(id: string) {
     const bookings = this.bookings();
     const booking = bookings.find((b) => b.id === id);
-    if (!booking) throw httpError(404, '예약을 찾을 수 없습니다.');
+    if (!booking) throw httpError(404, '예약을 찾지 못했어요.');
     booking.status = 'CANCELLED';
     booking.updatedAt = nowIso();
     this.saveBookings(bookings);
@@ -676,7 +694,7 @@ export class LocalApiClient implements ApiClientContract {
   async markReviewAsHelpful(reviewId: string) {
     const reviews = this.reviews();
     const review = reviews.find((r) => r.id === reviewId);
-    if (!review) throw httpError(404, '후기를 찾을 수 없습니다.');
+    if (!review) throw httpError(404, '후기를 찾지 못했어요.');
     review.helpfulCount += 1;
     write(KEY.reviews, reviews);
     return review;
