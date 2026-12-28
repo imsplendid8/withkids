@@ -5,6 +5,7 @@ import { MainLayout } from '@/components/layouts/MainLayout';
 import { useAuthStore } from '@/store/authStore';
 import { oldestCarriedFrom } from '@/components/SourceNote';
 import { toLocalYmd } from '@/lib/bookingDates';
+import { loginUrl } from '@/lib/returnTo';
 import {
   DEFAULT_KEYWORDS,
   LAST_VISIT_KEY,
@@ -28,7 +29,7 @@ export default function NoticesPage() {
   const [lastVisit, setLastVisit] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.push('/login');
+    if (!isLoading && !isAuthenticated) router.push(loginUrl(router.asPath));
   }, [isAuthenticated, isLoading, router]);
 
   useEffect(() => {

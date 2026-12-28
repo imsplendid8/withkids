@@ -7,6 +7,7 @@ import { ProgramImage } from '@/components/ProgramInfo';
 import { useAuthStore } from '@/store/authStore';
 import { getChildren } from '@/lib/children';
 import type { Child } from '@/lib/eligibility';
+import { loginUrl } from '@/lib/returnTo';
 import {
   ageFits,
   countBy,
@@ -40,7 +41,7 @@ export default function PaidPage() {
   });
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.push('/login');
+    if (!isLoading && !isAuthenticated) router.push(loginUrl(router.asPath));
   }, [isAuthenticated, isLoading, router]);
 
   useEffect(() => {

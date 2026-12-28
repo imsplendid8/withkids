@@ -17,6 +17,7 @@ import { getProgramsSources, getProgramsUpdatedAt } from '@/lib/localApi';
 import { getChildren } from '@/lib/children';
 import type { Child, EligibilityFilter, ProgramEligibility } from '@/lib/eligibility';
 import Link from 'next/link';
+import { loginUrl } from '@/lib/returnTo';
 import {
   FiSearch,
   FiFilter,
@@ -100,7 +101,7 @@ export default function ExperiencesPage() {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.push(loginUrl(router.asPath));
     }
   }, [isAuthenticated, isLoading, router]);
 

@@ -4,6 +4,7 @@ import { useAuthStore } from '@/store/authStore';
 import { apiClient } from '@/lib/api';
 import { MainLayout } from '@/components/layouts/MainLayout';
 import { FiBell, FiCheck, FiTrash2 } from 'react-icons/fi';
+import { loginUrl } from '@/lib/returnTo';
 
 interface ApiNotification {
   id: string;
@@ -37,7 +38,7 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.push(loginUrl(router.asPath));
     }
   }, [isAuthenticated, isLoading, router]);
 

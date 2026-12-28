@@ -5,6 +5,7 @@ import { useAuthStore, type User } from '@/store/authStore';
 import { apiClient } from '@/lib/api';
 import { BASE_PATH, STATIC_MODE } from '@/lib/staticMode';
 import { CLOUD_ENABLED, signInWithGoogle } from '@/lib/cloud';
+import { safeNext } from '@/lib/returnTo';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,7 +19,10 @@ export default function LoginPage() {
   useEffect(() => {
     // 서버 없는 배포: 구글 로그인을 켰으면 로그인 후 대시보드로, 아니면 로그인 없이 바로
     if (STATIC_MODE) {
-      if (!CLOUD_ENABLED || (!isAuthLoading && isAuthenticated)) router.replace('/dashboard');
+      // ?next= 를 읽으려면 주소 해석이 끝나야 한다
+      if (!router.isReady) return;
+      if (!CLOUD_ENABLED || (!isAuthLoading && isAuthenticated))
+        router.replace(safeNext(router.query.next) ?? '/dashboard');
       return;
     }
     apiClient
@@ -125,7 +129,7 @@ export default function LoginPage() {
       const response = await apiClient.login(email, password);
       // 로그인 응답에는 토큰만 있다. 이름 등은 _app에서 /users/me로 채운다.
       login({ email } as User, response.accessToken, response.refreshToken);
-      router.push('/dashboard');
+      router.push(safeNext(router.query.next) ?? '/dashboard');
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
       setError(error.response?.data?.message || '로그인하지 못했어요. 잠시 뒤 다시 해 주세요.');

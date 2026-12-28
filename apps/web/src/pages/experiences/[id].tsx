@@ -3,11 +3,13 @@ import { useRouter } from 'next/router';
 import { useAuthStore } from '@/store/authStore';
 import { useBookmarkStore } from '@/store/bookmarkStore';
 import { apiClient } from '@/lib/api';
+import { ProgramActions } from '@/components/ProgramActions';
 import { MainLayout } from '@/components/layouts/MainLayout';
 import { EligibilityBadges } from '@/components/EligibilityBadges';
 import { STATIC_MODE } from '@/lib/staticMode';
 import type { ProgramEligibility } from '@/lib/eligibility';
 import { bookingWindowLabel } from '@/lib/programInfo';
+import { loginUrl } from '@/lib/returnTo';
 import {
   ProgramBadges,
   ProgramImage,
@@ -56,7 +58,7 @@ export default function ExperienceDetailPage() {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.push(loginUrl(router.asPath));
     }
   }, [isAuthenticated, isLoading, router]);
 
@@ -120,7 +122,9 @@ export default function ExperienceDetailPage() {
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
             <div className="flex gap-2">
               <FiAlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
-              <p className="text-red-800">{error || '프로그램을 찾지 못했어요. 접수가 끝나 목록에서 빠졌을 수 있어요.'}</p>
+              <p className="text-red-800">
+                {error || '프로그램을 찾지 못했어요. 접수가 끝나 목록에서 빠졌을 수 있어요.'}
+              </p>
             </div>
           </div>
         </div>
@@ -270,6 +274,7 @@ export default function ExperienceDetailPage() {
                 <p className="text-xs text-gray-500">
                   실제 신청은 서울시 사이트에서 해요. 기록해 두면 예약 관리·알림에서 챙겨드려요.
                 </p>
+                <ProgramActions program={experience} />
               </div>
             </div>
           </div>
