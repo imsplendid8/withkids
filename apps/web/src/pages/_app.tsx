@@ -5,7 +5,7 @@ import { useAuthStore } from '@/store/authStore';
 import { apiClient } from '@/lib/api';
 import { initSentry, setUser, clearUser } from '@/lib/sentry';
 import { trackWebVitals } from '@/lib/performance';
-import { BASE_PATH } from '@/lib/staticMode';
+import { BASE_PATH, STATIC_MODE } from '@/lib/staticMode';
 
 /** 미리보기 이미지는 전체 주소여야 해서 배포할 때 사이트 주소를 받는다 (없으면 경로만) */
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || BASE_PATH;
@@ -61,6 +61,15 @@ export default function App({ Component, pageProps }: AppProps) {
   // Initialize Web Vitals tracking
   useEffect(() => {
     trackWebVitals();
+  }, []);
+
+  // 오프라인 캐시: 한 번 연 화면은 인터넷이 약해도 바로 뜬다 (배포된 정적 사이트에서만)
+  useEffect(() => {
+    if (!STATIC_MODE || process.env.NODE_ENV !== 'production') return;
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker
+      .register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` })
+      .catch(() => undefined);
   }, []);
 
   return (

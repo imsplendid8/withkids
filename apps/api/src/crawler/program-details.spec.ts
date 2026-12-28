@@ -1,4 +1,4 @@
-import { detailBucket, splitProgramDetails } from './program-details';
+import { descriptionKeywords, detailBucket, splitProgramDetails } from './program-details';
 import type { ProgramsFile, StaticProgram } from './static-export';
 
 describe('program-details', () => {
@@ -20,5 +20,15 @@ describe('program-details', () => {
     expect(details).toHaveLength(4);
     expect(details[detailBucket('a', 4)]).toEqual({ a: '긴 설명' });
     expect(details.flatMap((d) => Object.keys(d))).toEqual(['a']);
+  });
+
+  it('설명에서 검색용 낱말을 뽑는다 (안내 상투어·숫자·겹치는 말은 뺀다)', () => {
+    expect(
+      descriptionKeywords(
+        '&bull; 주제 : 로봇 코딩 체험\n&bull; 대상 : 초등 3~4학년\n로봇 코딩 2027 신청 바랍니다'
+      )
+    ).toBe('주제 로봇 코딩 체험 초등 4학년');
+    expect(descriptionKeywords(null)).toBe('');
+    expect(descriptionKeywords('가나 다라 마바', 6).split(' ')).toEqual(['가나', '다라']);
   });
 });

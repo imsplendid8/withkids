@@ -34,8 +34,10 @@ export function dDayLabel(days: number): string {
   return `D-${days}`;
 }
 
-export function formatMonthDay(date: Date): string {
-  return `${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAYS[date.getDay()]})`;
+/** 10월 5일 (월). 올해가 아니면 연도를 붙인다: 2027년 12월 31일 (금) */
+export function formatMonthDay(date: Date, now: Date = new Date()): string {
+  const year = date.getFullYear() !== now.getFullYear() ? `${date.getFullYear()}년 ` : '';
+  return `${year}${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAYS[date.getDay()]})`;
 }
 
 export function formatTime(date: Date): string {

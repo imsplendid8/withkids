@@ -8,7 +8,9 @@ import { MainLayout } from '@/components/layouts/MainLayout';
 import { CrawlStatusPanel } from '@/components/CrawlStatusPanel';
 import { isOperator } from '@/lib/operator';
 import { dDayLabel, daysFromToday, formatMonthDay, formatTime } from '@/lib/bookingDates';
-import { FiBookmark, FiClock, FiExternalLink, FiMapPin } from 'react-icons/fi';
+import { FiAward, FiBookmark, FiClock, FiExternalLink, FiMapPin } from 'react-icons/fi';
+import { summarizeHistory } from '@/lib/history';
+import { GUIDE_PLACES } from '@/lib/placeGuide';
 import { festivalsInMonth, loadMyPlaces, type MyPlaces } from '@/lib/placeGuide';
 import { ThisWeekCard } from '@/components/ThisWeekCard';
 import { loginUrl } from '@/lib/returnTo';
@@ -33,6 +35,7 @@ export default function DashboardPage() {
   const { user, isAuthenticated, isLoading } = useAuthStore();
   const { bookmarks, hydrate: hydrateBookmarks } = useBookmarkStore();
   const [myPlaces, setMyPlaces] = useState<MyPlaces | null>(null);
+  const [doneThisYear, setDoneThisYear] = useState<number | null>(null);
   const [operator, setOperator] = useState(false);
 
   useEffect(() => {
@@ -67,6 +70,19 @@ export default function DashboardPage() {
     if (!isAuthenticated) return;
     hydrateBookmarks();
     load();
+    // 올해 다녀온 체험 + 가 본 곳 (우리 아이 기록)
+    apiClient
+      .getBookings()
+      .then((bookings) => {
+        const h = summarizeHistory(
+          Array.isArray(bookings) ? bookings : [],
+          [],
+          loadMyPlaces(),
+          GUIDE_PLACES
+        );
+        setDoneThisYear(h.thisYear + h.visitedPlaces.length);
+      })
+      .catch(() => setDoneThisYear(null));
   }, [isAuthenticated, hydrateBookmarks, load]);
 
   if (isLoading || !isAuthenticated) {
@@ -101,6 +117,13 @@ export default function DashboardPage() {
             icon={<FiBookmark className="text-purple-600" size={22} />}
             iconBg="bg-purple-100"
             href="/experiences/saved"
+          />
+          <StatCard
+            label="우리 아이 기록"
+            value={doneThisYear === null ? '-' : `${doneThisYear}곳`}
+            icon={<FiAward className="text-blue-600" size={22} />}
+            iconBg="bg-blue-100"
+            href="/history"
           />
         </section>
 
