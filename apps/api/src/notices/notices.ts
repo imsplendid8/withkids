@@ -53,6 +53,8 @@ export interface NoticesFile {
     ok: boolean;
     found: number;
     errorMessage: string | null;
+    /** 이번 수집이 실패해 지난 결과를 이어 썼을 때, 그 결과를 원래 모은 시각 */
+    carriedFrom?: string | null;
     listUrl: string;
   }>;
   notices: Notice[];

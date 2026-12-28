@@ -39,11 +39,12 @@ jobs:
 
       - run: npm ci
 
-      # 수집이 실패해도(키 없음, 사이트 장애) 빈 목록과 오류 내용을 담아 배포한다.
-      # 화면의 "데이터 수집" 패널에서 이유를 볼 수 있다.
+      # 수집이 실패한 출처는 배포된 사이트의 어제 결과(DATA_URL)를 이어 쓴다 (최대 14일).
+      # 실패 사실은 sources에 남아 수집 알림이 울리고, 화면에는 "○일 기준"으로 보인다.
       - name: Collect programs
         run: npm run export:programs --workspace=apps/api -- ../web/public/data/programs.json
         env:
+          DATA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data
           SEOUL_OPENAPI_KEY: ${{ secrets.SEOUL_OPENAPI_KEY }}
           TZ: Asia/Seoul
 
@@ -51,6 +52,7 @@ jobs:
       - name: Collect festivals
         run: npm run export:festivals --workspace=apps/api -- ../web/public/data/festivals.json
         env:
+          DATA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data
           SEOUL_OPENAPI_KEY: ${{ secrets.SEOUL_OPENAPI_KEY }}
           TOUR_API_KEY: ${{ secrets.TOUR_API_KEY }}
           TZ: Asia/Seoul
@@ -59,6 +61,8 @@ jobs:
       - name: Collect museum notices
         run: npm run export:notices --workspace=apps/api -- ../web/public/data/notices.json
         continue-on-error: true
+        env:
+          DATA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data
 
       # 유료 체험: 놀이의발견(하루 최대 500개씩 천천히, 지난 결과는 배포된 사이트에서 이어받음) + 구석구석
       - name: Collect paid experiences
@@ -66,6 +70,7 @@ jobs:
         continue-on-error: true
         env:
           TOUR_API_KEY: ${{ secrets.TOUR_API_KEY }}
+          DATA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data
           PAID_CACHE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/paid-cache.json
           TZ: Asia/Seoul
 

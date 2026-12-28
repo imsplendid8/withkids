@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { decodeHtml } from '../crawler/adapters/seoul-public-service.adapter';
 import { toSeoulYmd } from '../crawler/static-export';
+import { withDataGoKrFallback } from '../crawler/dataGoKr';
 
 /**
  * 서울·근교(경기·인천) 축제 일정을 모아 정적 웹이 읽는 festivals.json으로 만든다.
@@ -38,6 +39,8 @@ export interface FestivalSourceResult {
   ok: boolean;
   found: number;
   errorMessage: string | null;
+  /** 이번 수집이 실패해 지난 결과를 이어 썼을 때, 그 결과를 원래 모은 시각 */
+  carriedFrom?: string | null;
 }
 
 export interface FestivalsFile {
@@ -225,9 +228,10 @@ export async function fetchTourFestivals(
   get: HttpGet = defaultGet
 ): Promise<Festival[]> {
   const serviceKey = normalizeServiceKey(apiKey);
+  const tourGet = withDataGoKrFallback(get);
   const festivals: Festival[] = [];
   for (let pageNo = 1; pageNo <= 20; pageNo++) {
-    const data = (await get('https://apis.data.go.kr/B551011/KorService2/searchFestival2', {
+    const data = (await tourGet('https://apis.data.go.kr/B551011/KorService2/searchFestival2', {
       serviceKey,
       MobileOS: 'ETC',
       MobileApp: 'WITHKIDS',

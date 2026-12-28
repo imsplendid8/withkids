@@ -64,6 +64,8 @@ interface ProgramsFile {
     errorMessage: string | null;
     startedAt: string;
     completedAt: string;
+    /** 오늘 수집이 실패해 지난 결과를 이어 쓴 경우, 그 결과를 원래 모은 시각 */
+    carriedFrom?: string | null;
   }>;
   programs: StaticProgram[];
   /** 설명을 program-details/<번호>.json 묶음으로 나눴을 때 묶음 수 (예전 파일에는 없다) */
@@ -225,6 +227,11 @@ let programsPromise: Promise<ProgramsFile> | null = null;
 /** 프로그램 목록을 마지막으로 모은 시각 (화면 아래 출처 표시용) */
 export async function getProgramsUpdatedAt(): Promise<string | null> {
   return (await loadPrograms()).generatedAt;
+}
+
+/** 수집 출처 상태 (오늘 실패해 지난 결과를 이어 썼는지 화면에 밝힐 때) */
+export async function getProgramsSources(): Promise<ProgramsFile['sources']> {
+  return (await loadPrograms()).sources ?? [];
 }
 
 function loadPrograms(): Promise<ProgramsFile> {

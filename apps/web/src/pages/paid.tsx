@@ -350,7 +350,11 @@ export default function PaidPage() {
             </p>
           </>
         )}
-        <SourceNote sources={[SOURCES.nolbal, SOURCES.tourApi]} updatedAt={file?.generatedAt} />
+        <SourceNote
+          sources={[SOURCES.nolbal, SOURCES.tourApi]}
+          updatedAt={file?.generatedAt}
+          dataSources={file?.sources}
+        />
       </div>
     </MainLayout>
   );

@@ -3,7 +3,9 @@ import * as path from 'path';
 import {
   collectNolbal,
   collectPaid,
+  freshNolbalCache,
   mapTourPlace,
+  NOLBAL_PARSER_VERSION,
   parseNolbalDetail,
   parseSitemapIds,
   pickToRefresh,
@@ -51,6 +53,39 @@ describe('놀이의발견', () => {
       availableUntil: '~ 2026.10.31',
       categories: ['워터파크'],
     });
+  });
+
+  it('2026년 12월에 바뀐 페이지 구조(dehydratedState)도 읽는다', () => {
+    const json = detailHtml.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)![1];
+    const content = JSON.parse(json).props.pageProps.initialState.contentDetail.data;
+    const next = {
+      props: {
+        pageProps: {
+          dehydratedState: {
+            queries: [
+              { queryKey: ['contentDetail', 'eventBanners'], state: { data: [] } },
+              { queryKey: ['/contents', 46329], state: { data: content } },
+            ],
+          },
+        },
+      },
+    };
+    const html = `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(next)}</script>`;
+    expect(parseNolbalDetail(html, '46329')).toEqual(parseNolbalDetail(detailHtml, '46329'));
+    expect(parseNolbalDetail(html, '46329')?.title).toContain('웅진플레이도시');
+  });
+
+  it('읽는 방식이 바뀌면 예전에 못 읽은 상품만 캐시에서 지워 다시 받게 한다', () => {
+    const item = parseNolbalDetail(detailHtml, '46329');
+    const nolbal = {
+      a: { fetchedAt: '2026-12-27T00:00:00Z', item: null },
+      b: { fetchedAt: '2026-12-27T00:00:00Z', item },
+    };
+    expect(Object.keys(freshNolbalCache({ nolbal }))).toEqual(['b']);
+    expect(Object.keys(freshNolbalCache({ nolbal, parserVersion: NOLBAL_PARSER_VERSION }))).toEqual(
+      ['a', 'b']
+    );
+    expect(freshNolbalCache(null)).toEqual({});
   });
 
   it('판매 중이 아니거나 배송 상품이면 빼고, 이상한 페이지는 null', () => {

@@ -10,8 +10,37 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { SeoulPublicServiceAdapter } from '../src/crawler/adapters/seoul-public-service.adapter';
-import { collectPrograms } from '../src/crawler/static-export';
+import { collectPrograms, isStillBookable, type ProgramsFile } from '../src/crawler/static-export';
 import { splitProgramDetails } from '../src/crawler/program-details';
+import { MAX_CARRY_DAYS, loadPreviousFile } from '../src/health/carryOver';
+
+/**
+ * 서울시 수집이 통째로 실패하면 배포된 사이트의 어제 목록(+설명 묶음)을 이어 쓴다.
+ * 접수가 끝난 것은 빼고, 출처에는 원래 모은 시각(carriedFrom)을 남긴다.
+ */
+async function carryOverPrograms(result: ProgramsFile, dataUrl: string | undefined) {
+  if (result.programs.length > 0 || result.sources.some((s) => s.ok) || !dataUrl) return;
+  const previous = await loadPreviousFile<ProgramsFile & { detailBuckets?: number }>(
+    `${dataUrl}/programs.json`
+  );
+  if (!previous?.generatedAt || !previous.programs?.length) return;
+  const from = previous.sources?.find((s) => s.carriedFrom)?.carriedFrom ?? previous.generatedAt;
+  if (Date.now() - Date.parse(from) > MAX_CARRY_DAYS * 24 * 60 * 60 * 1000) return;
+
+  const descriptions: Record<string, string> = {};
+  for (let i = 0; i < (previous.detailBuckets ?? 0); i++) {
+    const bucket = await loadPreviousFile<Record<string, string>>(
+      `${dataUrl}/program-details/${i}.json`
+    );
+    Object.assign(descriptions, bucket ?? {});
+  }
+  const now = new Date();
+  result.programs = previous.programs
+    .filter((p) => isStillBookable(p, now))
+    .map((p) => ({ ...p, description: p.description ?? descriptions[p.id] ?? null }));
+  result.sources = result.sources.map((s) => ({ ...s, carriedFrom: from }));
+  console.log(`  ↺ 어제 결과로 채움: ${result.programs.length}건 (${from} 기준)`);
+}
 
 async function main() {
   const outPath = path.resolve(process.cwd(), process.argv[2] ?? 'programs.json');
@@ -26,6 +55,8 @@ async function main() {
         '서울시 인증키가 없습니다. GitHub 저장소 Settings → Secrets and variables → Actions 에 SEOUL_OPENAPI_KEY를 추가해주세요.';
     }
   }
+
+  await carryOverPrograms(result, process.env.DATA_URL);
 
   // 목록(programs.json)은 가볍게, 긴 설명은 program-details/<번호>.json 묶음으로 나눈다
   const { list, details } = splitProgramDetails(result);

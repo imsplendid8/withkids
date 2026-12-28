@@ -13,7 +13,7 @@ import {
   type SeoulProgramFields,
 } from '@/components/ProgramInfo';
 import { STATIC_MODE } from '@/lib/staticMode';
-import { getProgramsUpdatedAt } from '@/lib/localApi';
+import { getProgramsSources, getProgramsUpdatedAt } from '@/lib/localApi';
 import { getChildren } from '@/lib/children';
 import type { Child, EligibilityFilter, ProgramEligibility } from '@/lib/eligibility';
 import Link from 'next/link';
@@ -81,12 +81,18 @@ export default function ExperiencesPage() {
   const [sameDay, setSameDay] = useState<'' | 'online' | 'any'>('');
   const [excludeKidsCafe, setExcludeKidsCafe] = useState(false);
   const [programsUpdatedAt, setProgramsUpdatedAt] = useState<string | null>(null);
+  const [programsSources, setProgramsSources] = useState<Array<{ carriedFrom?: string | null }>>(
+    []
+  );
 
   useEffect(() => {
-    if (STATIC_MODE)
-      getProgramsUpdatedAt()
-        .then(setProgramsUpdatedAt)
-        .catch(() => undefined);
+    if (!STATIC_MODE) return;
+    getProgramsUpdatedAt()
+      .then(setProgramsUpdatedAt)
+      .catch(() => undefined);
+    getProgramsSources()
+      .then(setProgramsSources)
+      .catch(() => undefined);
   }, []);
   const [areas, setAreas] = useState<Array<{ name: string; count: number }>>([]);
 
@@ -667,6 +673,7 @@ export default function ExperiencesPage() {
         <SourceNote
           sources={[SOURCES.seoulReservation]}
           updatedAt={programsUpdatedAt}
+          dataSources={programsSources}
           note="신청은 서울시 공공서비스예약에서 해요"
         />
       </div>
