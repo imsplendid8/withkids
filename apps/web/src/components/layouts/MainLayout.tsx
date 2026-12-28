@@ -144,8 +144,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
             const active =
               isActive(router.pathname, href) ||
               (href === '/settings' &&
-                ['/paid', '/places', '/notices', '/notifications', '/profile'].some((p) =>
-                  isActive(router.pathname, p)
+                ['/paid', '/places', '/history', '/notices', '/notifications', '/profile'].some(
+                  (p) => isActive(router.pathname, p)
                 ));
             return (
               <Link

@@ -34,6 +34,8 @@ interface StaticProgram {
   bookingCloseAt: string | null;
   price: number | null;
   ageGroup: string | null;
+  /** 설명에서 뽑은 검색용 낱말 (설명 본문은 묶음 파일에 따로 있다) */
+  keywords?: string;
   /** 기관이 적은 참여 대상 원문 (예전 파일에는 없을 수 있다) */
   targetInfo?: string | null;
   // 서울시 공공서비스예약 상세 (예전 파일에는 없을 수 있다)
@@ -434,7 +436,7 @@ export class LocalApiClient implements ApiClientContract {
     let list = programs.filter((p) => {
       if (search) {
         const haystack =
-          `${p.programName} ${p.institutionName} ${p.description ?? ''} ${p.targetInfo ?? ''} ${p.category ?? ''}`.toLowerCase();
+          `${p.programName} ${p.institutionName} ${p.description ?? ''} ${p.keywords ?? ''} ${p.targetInfo ?? ''} ${p.category ?? ''}`.toLowerCase();
         if (!haystack.includes(search)) return false;
       }
       if (area && (p.area || '') !== area) return false;

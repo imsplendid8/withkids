@@ -1,16 +1,17 @@
 import type { IconType } from 'react-icons';
 import {
-  FiHome,
-  FiSearch,
+  FiAward,
+  FiBell,
   FiCalendar,
   FiClipboard,
-  FiGrid,
-  FiTag,
   FiFileText,
-  FiUser,
-  FiBell,
-  FiSettings,
+  FiGrid,
+  FiHome,
   FiMapPin,
+  FiSearch,
+  FiSettings,
+  FiTag,
+  FiUser,
 } from 'react-icons/fi';
 
 export interface NavLink {
@@ -43,6 +44,7 @@ export const TAB_LINKS: NavLink[] = [
 /** 더보기 화면의 메뉴 */
 export const MORE_LINKS: NavLink[] = [
   { href: '/places', label: '가볼 만한 곳', icon: FiMapPin },
+  { href: '/history', label: '우리 아이 기록', icon: FiAward },
   { href: '/paid', label: '유료 체험', icon: FiTag },
   { href: '/notices', label: '기관 공지', icon: FiFileText },
   { href: '/notifications', label: '알림', icon: FiBell },

@@ -61,7 +61,10 @@ describe('dDayLabel', () => {
 
 describe('formatMonthDay / formatTime', () => {
   it('요일까지 한국어로 표기한다', () => {
-    expect(formatMonthDay(parseYmd('2026-10-05'))).toBe('10월 5일 (월)');
+    expect(formatMonthDay(parseYmd('2026-10-05'), new Date(2026, 11, 28))).toBe('10월 5일 (월)');
+    expect(formatMonthDay(parseYmd('2027-12-31'), new Date(2026, 11, 28))).toBe(
+      '2027년 12월 31일 (금)'
+    );
     expect(formatMonthDay(parseYmd('2026-09-29'))).toBe('9월 29일 (화)');
   });
 
