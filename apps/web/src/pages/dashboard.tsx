@@ -11,6 +11,7 @@ import { dDayLabel, daysFromToday, formatMonthDay, formatTime } from '@/lib/book
 import { FiBookmark, FiClock, FiExternalLink, FiMapPin } from 'react-icons/fi';
 import { festivalsInMonth, loadMyPlaces, type MyPlaces } from '@/lib/placeGuide';
 import { ThisWeekCard } from '@/components/ThisWeekCard';
+import { loginUrl } from '@/lib/returnTo';
 
 interface ScheduleRun {
   id: string;
@@ -45,7 +46,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.push(loginUrl(router.asPath));
     }
   }, [isAuthenticated, isLoading, router]);
 

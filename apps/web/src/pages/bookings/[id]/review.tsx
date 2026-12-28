@@ -4,6 +4,7 @@ import { useAuthStore } from '@/store/authStore';
 import { apiClient } from '@/lib/api';
 import { MainLayout } from '@/components/layouts/MainLayout';
 import { FiArrowLeft, FiStar, FiCheck, FiAlertCircle } from 'react-icons/fi';
+import { loginUrl } from '@/lib/returnTo';
 
 interface Booking {
   id: string;
@@ -36,7 +37,7 @@ export default function BookingReviewPage() {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.push(loginUrl(router.asPath));
     }
   }, [isAuthenticated, isLoading, router]);
 

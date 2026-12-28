@@ -5,6 +5,7 @@ import { SOURCES, SourceNote } from '@/components/SourceNote';
 import { MainLayout } from '@/components/layouts/MainLayout';
 import { ProgramImage } from '@/components/ProgramInfo';
 import { useAuthStore } from '@/store/authStore';
+import { loginUrl } from '@/lib/returnTo';
 import {
   districtsOf,
   festivalPeriodLabel,
@@ -47,7 +48,7 @@ export default function FestivalsPage() {
   const [shown, setShown] = useState(PAGE);
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.push('/login');
+    if (!isLoading && !isAuthenticated) router.push(loginUrl(router.asPath));
   }, [isAuthenticated, isLoading, router]);
 
   useEffect(() => {

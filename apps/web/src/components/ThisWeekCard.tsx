@@ -22,7 +22,25 @@ type State =
   | { kind: 'loading' }
   | { kind: 'no-children' }
   | { kind: 'error' }
-  | { kind: 'ready'; programs: WeekProgram[]; total: number; childCount: number };
+  | {
+      kind: 'ready';
+      programs: WeekProgram[];
+      total: number;
+      childCount: number;
+      /** 프로그램 화면에서 고른 동네(구). 그 동네에 없으면 null */
+      area: string | null;
+    };
+
+/** 프로그램 화면에서 고른 지역 (experiences.tsx와 같은 키) */
+const AREA_KEY = 'withdkis.area';
+
+function savedArea(): string {
+  try {
+    return localStorage.getItem(AREA_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
 
 /**
  * 홈 첫 카드: 이번 주(오늘~일요일)에 우리 아이가 모두 갈 수 있고 아직 접수가 끝나지 않은 프로그램.
@@ -39,25 +57,31 @@ export function ThisWeekCard() {
       return;
     }
     let cancelled = false;
-    apiClient
-      .searchExperiences({
+    const search = (area: string): Promise<{ data: WeekProgram[]; total: number }> =>
+      apiClient.searchExperiences({
         eligibility: 'kids',
         booking: 'available',
         useDate: 'week',
         excludeKidsCafe: true,
         sort: 'closing',
         limit: 4,
-      })
-      .then((result: { data: WeekProgram[]; total: number }) => {
-        if (cancelled) return;
-        setState({
-          kind: 'ready',
-          programs: result.data ?? [],
-          total: result.total ?? 0,
-          childCount: children.length,
-        });
-      })
-      .catch(() => !cancelled && setState({ kind: 'error' }));
+        area,
+      });
+    (async () => {
+      // 고른 동네가 있으면 그 동네부터, 없으면 전체
+      const area = savedArea();
+      let result = area ? await search(area) : null;
+      const inArea = Boolean(result && result.total > 0);
+      if (!inArea) result = await search('');
+      if (cancelled || !result) return;
+      setState({
+        kind: 'ready',
+        programs: result.data ?? [],
+        total: result.total ?? 0,
+        childCount: children.length,
+        area: inArea ? area : null,
+      });
+    })().catch(() => !cancelled && setState({ kind: 'error' }));
     return () => {
       cancelled = true;
     };
@@ -141,6 +165,7 @@ export function ThisWeekCard() {
             ))}
           </ul>
           <p className="text-xs text-gray-400 mt-2">
+            {state.area && `${state.area} · `}
             {state.childCount > 1 ? '아이 모두' : '나이 조건이 맞는'} 프로그램 {state.total}개 ·
             마감이 가까운 순
           </p>

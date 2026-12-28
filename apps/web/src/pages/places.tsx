@@ -35,6 +35,7 @@ import { defaultChildName, getChildren } from '@/lib/children';
 import type { Child } from '@/lib/eligibility';
 import { mapSearchUrl, tourFits } from '@/lib/places';
 import { PLACE_CATEGORIES, type PlaceCategory } from '@/data/placesGuide';
+import { loginUrl } from '@/lib/returnTo';
 import {
   DEFAULT_GUIDE_FILTER,
   EMPTY_MY_PLACES,
@@ -97,7 +98,7 @@ export default function PlacesPage() {
   const today = useMemo(() => new Date(), []);
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.push('/login');
+    if (!isLoading && !isAuthenticated) router.push(loginUrl(router.asPath));
   }, [isAuthenticated, isLoading, router]);
 
   useEffect(() => {

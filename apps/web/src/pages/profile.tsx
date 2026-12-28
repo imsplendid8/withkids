@@ -9,6 +9,7 @@ import { STATIC_MODE } from '@/lib/staticMode';
 import { MainLayout } from '@/components/layouts/MainLayout';
 import { DataBackupCard } from '@/components/DataBackupCard';
 import { ChildrenCard } from '@/components/ChildrenCard';
+import { loginUrl } from '@/lib/returnTo';
 
 /**
  * 내 정보: 부르는 이름, 로그인 계정, 우리 아이(생일), 백업.
@@ -19,7 +20,7 @@ export default function ProfilePage() {
   const { user, isLoading, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.push('/login');
+    if (!isLoading && !isAuthenticated) router.push(loginUrl(router.asPath));
   }, [isAuthenticated, isLoading, router]);
 
   // 화면이 그려진 뒤 #children 위치로

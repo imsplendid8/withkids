@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useAuthStore } from '@/store/authStore';
 import { useBookmarkStore } from '@/store/bookmarkStore';
 import { MainLayout } from '@/components/layouts/MainLayout';
+import { loginUrl } from '@/lib/returnTo';
 import {
   FiArrowLeft,
   FiBookmark,
@@ -18,7 +19,7 @@ export default function SavedExperiencesPage() {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.push(loginUrl(router.asPath));
     }
   }, [isAuthenticated, isLoading, router]);
 

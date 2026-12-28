@@ -6,6 +6,7 @@ import { MainLayout } from '@/components/layouts/MainLayout';
 import { BookingCalendar } from '@/components/BookingCalendar';
 import { SearchFilters } from '@/components/SearchFilters';
 import { FiCalendar, FiUsers, FiChevronRight, FiAlertCircle, FiList } from 'react-icons/fi';
+import { loginUrl } from '@/lib/returnTo';
 
 interface Booking {
   id: string;
@@ -39,7 +40,7 @@ export default function BookingsPage() {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.push(loginUrl(router.asPath));
     }
   }, [isAuthenticated, isLoading, router]);
 
