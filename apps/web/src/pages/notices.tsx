@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { FiExternalLink, FiAlertCircle, FiX, FiPlus } from 'react-icons/fi';
 import { MainLayout } from '@/components/layouts/MainLayout';
 import { useAuthStore } from '@/store/authStore';
+import { oldestCarriedFrom } from '@/components/SourceNote';
 import { toLocalYmd } from '@/lib/bookingDates';
 import {
   DEFAULT_KEYWORDS,
@@ -218,6 +219,13 @@ export default function NoticesPage() {
           <p className="text-xs text-gray-500">
             마지막 확인: {new Date(file.generatedAt).toLocaleString('ko-KR')} · 매일 자동으로 다시
             확인해요.
+            {oldestCarriedFrom(file.sources) && (
+              <span className="block mt-1 text-amber-700">
+                일부 기관은 오늘 새로 받지 못해서{' '}
+                {new Date(oldestCarriedFrom(file.sources) as string).toLocaleDateString('ko-KR')}에
+                받은 공지를 보여 드려요.
+              </span>
+            )}
           </p>
         )}
       </div>

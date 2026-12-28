@@ -9,7 +9,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import axios from 'axios';
-import { collectPaid, type PaidCache } from '../src/paid/paid';
+import { collectPaid, type PaidCache, type PaidFile } from '../src/paid/paid';
+import { carryOverFailed, loadPreviousFile } from '../src/health/carryOver';
 
 async function loadPreviousCache(url: string | undefined): Promise<PaidCache | null> {
   if (!url) return null;
@@ -30,6 +31,18 @@ async function main() {
     budget: Number(process.env.PAID_BUDGET) || 500,
     delayMs: Number(process.env.PAID_DELAY_MS) || 700,
   });
+
+  // 구석구석(TourAPI)이 실패하면 어제 결과를 이어 쓴다 (놀이의발견은 캐시로 이어 받는다)
+  const previous = await loadPreviousFile<PaidFile>(
+    process.env.DATA_URL && `${process.env.DATA_URL}/paid.json`
+  );
+  const carried = carryOverFailed(file, previous, {
+    sourceKey: (s) => s.id,
+    itemKey: (i) => i.source,
+  });
+  file.sources = carried.sources;
+  file.items = carried.items;
+  if (carried.carried.length) console.log(`  ↺ 어제 결과로 채움: ${carried.carried.join(', ')}`);
 
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'paid.json'), JSON.stringify(file));

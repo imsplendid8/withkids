@@ -230,6 +230,7 @@ export default function FestivalsPage() {
         <SourceNote
           sources={[SOURCES.seoulOpenData, SOURCES.tourApi]}
           updatedAt={file?.generatedAt}
+          dataSources={file?.sources}
           note="날짜·장소는 주최 측 안내에서 꼭 확인해 주세요"
         />
       </div>

@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { decodeHtml } from '../crawler/adapters/seoul-public-service.adapter';
 import { normalizeServiceKey } from '../festivals/festivals';
+import { withDataGoKrFallback } from '../crawler/dataGoKr';
 
 /**
  * 유료 체험 모으기 (서울·경기·인천).
@@ -53,6 +54,17 @@ export interface PaidCacheEntry {
 
 export interface PaidCache {
   nolbal: Record<string, PaidCacheEntry>;
+  /** 상품 페이지 읽는 방식이 바뀌면 올린다. 다르면 못 읽었던(null) 상품을 먼저 다시 받는다 */
+  parserVersion?: number;
+}
+
+export const NOLBAL_PARSER_VERSION = 2;
+
+/** 읽는 방식이 바뀌었으면, 예전 방식으로 못 읽은 상품은 처음 보는 것처럼 다시 받게 한다 */
+export function freshNolbalCache(previous: PaidCache | null): Record<string, PaidCacheEntry> {
+  const entries = previous?.nolbal ?? {};
+  if (previous?.parserVersion === NOLBAL_PARSER_VERSION) return entries;
+  return Object.fromEntries(Object.entries(entries).filter(([, entry]) => entry.item !== null));
 }
 
 export interface PaidFile {
@@ -63,6 +75,8 @@ export interface PaidFile {
     ok: boolean;
     found: number;
     errorMessage: string | null;
+    /** 이번 수집이 실패해 지난 결과를 이어 썼을 때, 그 결과를 원래 모은 시각 */
+    carriedFrom?: string | null;
     note?: string;
   }>;
   items: PaidItem[];
@@ -121,14 +135,25 @@ export function parseNolbalDetail(html: string, id: string): PaidItem | null {
   const match = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
   if (!match) return null;
   let data: {
-    props?: { pageProps?: { initialState?: { contentDetail?: { data?: NolbalContent } } } };
+    props?: {
+      pageProps?: {
+        initialState?: { contentDetail?: { data?: NolbalContent } };
+        dehydratedState?: { queries?: Array<{ state?: { data?: unknown } }> };
+      };
+    };
   };
   try {
     data = JSON.parse(match[1]);
   } catch {
     return null;
   }
-  const d = data?.props?.pageProps?.initialState?.contentDetail?.data;
+  const pageProps = data?.props?.pageProps;
+  // 예전 구조(initialState)와 2026년 12월에 바뀐 구조(react-query dehydratedState) 둘 다 읽는다
+  const d =
+    pageProps?.initialState?.contentDetail?.data ??
+    (pageProps?.dehydratedState?.queries ?? [])
+      .map((q) => q?.state?.data as NolbalContent | undefined)
+      .find((x) => x && typeof x === 'object' && 'content_name' in x);
   if (!d || !d.content_name) return null;
   if (d.activate_state && d.activate_state !== 'activated') return null;
   if (d.is_display === false || d.for_shipping || d.for_online) return null;
@@ -273,11 +298,12 @@ export async function fetchTourPlaces(
   get: HttpGet = defaultGet
 ): Promise<PaidItem[]> {
   const serviceKey = normalizeServiceKey(apiKey);
+  const tourGet = withDataGoKrFallback(get);
   const items: PaidItem[] = [];
   for (const area of TOUR_AREAS) {
     for (const query of TOUR_QUERIES) {
       for (let pageNo = 1; pageNo <= 10; pageNo++) {
-        const data = (await get('https://apis.data.go.kr/B551011/KorService2/areaBasedList2', {
+        const data = (await tourGet('https://apis.data.go.kr/B551011/KorService2/areaBasedList2', {
           serviceKey,
           MobileOS: 'ETC',
           MobileApp: 'WITHKIDS',
@@ -333,7 +359,7 @@ export async function collectPaid(options: {
   const get = options.get ?? defaultGet;
   const sources: PaidFile['sources'] = [];
   const items: PaidItem[] = [];
-  let nolbalCache = options.previousCache?.nolbal ?? {};
+  let nolbalCache = freshNolbalCache(options.previousCache);
 
   try {
     const result = await collectNolbal(nolbalCache, {
@@ -405,6 +431,6 @@ export async function collectPaid(options: {
 
   return {
     file: { generatedAt: now.toISOString(), sources, items },
-    cache: { nolbal: nolbalCache },
+    cache: { nolbal: nolbalCache, parserVersion: NOLBAL_PARSER_VERSION },
   };
 }

@@ -20,6 +20,8 @@ export interface NoticesFile {
     ok: boolean;
     found: number;
     errorMessage: string | null;
+    /** 오늘 수집이 실패해 지난 결과를 이어 쓴 경우, 그 결과를 원래 모은 시각 */
+    carriedFrom?: string | null;
     listUrl: string;
   }>;
   notices: Notice[];

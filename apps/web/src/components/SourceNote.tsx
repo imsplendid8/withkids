@@ -10,20 +10,24 @@ export function SourceNote({
   sources,
   updatedAt,
   note,
+  dataSources,
 }: {
   sources: SourceLink[];
   /** ISO 시각. 없으면 기준 시각을 쓰지 않는다 */
   updatedAt?: string | null;
   note?: string;
+  /** 파일의 sources. 오늘 수집에 실패해 지난 결과를 이어 쓴 출처가 있으면 그 날짜를 밝힌다 */
+  dataSources?: Array<{ carriedFrom?: string | null }>;
 }) {
-  const when = updatedAt
-    ? new Date(updatedAt).toLocaleString('ko-KR', {
-        month: 'long',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      })
-    : null;
+  const format = (iso: string) =>
+    new Date(iso).toLocaleString('ko-KR', {
+      month: 'long',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  const when = updatedAt ? format(updatedAt) : null;
+  const carried = oldestCarriedFrom(dataSources);
   return (
     <p className="mt-10 text-xs leading-5 text-gray-500">
       {sources.length > 0 && '출처 '}
@@ -42,8 +46,23 @@ export function SourceNote({
           {note}
         </>
       )}
+      {carried && (
+        <span className="block mt-1 text-amber-700">
+          오늘은 일부 정보를 새로 받지 못해서 {format(carried)}에 받은 정보를 보여 드려요.
+        </span>
+      )}
     </p>
   );
+}
+
+/** 이어 쓴 출처 중 가장 오래된 수집 시각 */
+export function oldestCarriedFrom(
+  sources: Array<{ carriedFrom?: string | null }> | undefined
+): string | null {
+  const dates = (sources ?? [])
+    .map((s) => s.carriedFrom)
+    .filter((d): d is string => Boolean(d) && !Number.isNaN(Date.parse(d as string)));
+  return dates.length ? dates.sort()[0] : null;
 }
 
 export const SOURCES = {
