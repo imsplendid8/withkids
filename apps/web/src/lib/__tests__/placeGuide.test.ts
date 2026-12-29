@@ -122,3 +122,27 @@ describe('고르기', () => {
     expect(groups.find((g) => g.area === '경기 고양시')?.places).toContainEqual(mine);
   });
 });
+
+describe('migrateMyPlaces (목록 정리 후 표시 지키기)', () => {
+  it('이름을 바로잡은 곳은 표시를 옮기고, 뺀 곳은 내가 추가한 곳으로 남긴다', () => {
+    const { migrateMyPlaces, GUIDE_PLACES } = jest.requireActual('../placeGuide');
+    const { PLACE_ID_MOVES, REMOVED_PLACES } = jest.requireActual('@/data/placesGuide');
+    const [from, to] = Object.entries(PLACE_ID_MOVES)[0] as [string, string];
+    const removed = REMOVED_PLACES[0];
+    const out = migrateMyPlaces({
+      version: 2,
+      marks: { [from]: { visited: true }, [removed.id]: { want: true } },
+      custom: [],
+    });
+    expect(out.marks[to]).toEqual({ visited: true });
+    expect(out.marks[from]).toBeUndefined();
+    expect(GUIDE_PLACES.some((p: { id: string }) => p.id === to)).toBe(true);
+    expect(out.custom.map((p: { id: string }) => p.id)).toEqual([removed.id]);
+    expect(out.marks[removed.id]).toEqual({ want: true });
+  });
+
+  it('이제 종류를 모르는 곳(기타)이 목록에 없다', () => {
+    const { GUIDE_PLACES } = jest.requireActual('../placeGuide');
+    expect(GUIDE_PLACES.filter((p: { category: string }) => p.category === '기타')).toEqual([]);
+  });
+});

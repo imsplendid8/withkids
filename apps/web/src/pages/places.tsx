@@ -27,6 +27,7 @@ import {
   FiTriangle,
   FiX,
   FiZap,
+  FiMoon,
 } from 'react-icons/fi';
 import { SourceNote } from '@/components/SourceNote';
 import { MainLayout } from '@/components/layouts/MainLayout';
@@ -369,6 +370,7 @@ const CATEGORY_ICON: Record<PlaceCategory, IconType> = {
   '카페·식당': FiCoffee,
   캠핑: FiTriangle,
   쇼핑몰: FiShoppingBag,
+  숙소: FiMoon,
   기타: FiMapPin,
 };
 
