@@ -8,6 +8,9 @@ const setDoc = jest.fn();
 const remote: { listener: ((snapshot: unknown) => void) | null } = { listener: null };
 const reload = jest.fn();
 const deleteDoc = jest.fn().mockResolvedValue(undefined);
+const batchCommit = jest.fn();
+const batchSet = jest.fn();
+const batchUpdate = jest.fn();
 const deleteUser = jest.fn();
 const reauthenticateWithPopup = jest.fn().mockResolvedValue(undefined);
 const authObject: { currentUser: unknown } = { currentUser: null };
@@ -31,6 +34,7 @@ jest.mock('firebase/firestore', () => ({
   setDoc: (...args: unknown[]) => setDoc(...args),
   deleteDoc: (...args: unknown[]) => deleteDoc(...args),
   serverTimestamp: jest.fn(() => 'now'),
+  writeBatch: jest.fn(() => ({ set: batchSet, update: batchUpdate, commit: batchCommit })),
   onSnapshot: jest.fn((_ref, next) => {
     remote.listener = next;
     return () => undefined;
@@ -38,6 +42,9 @@ jest.mock('firebase/firestore', () => ({
 }));
 
 import {
+  INVITE_STORAGE_KEY,
+  INVITE_USED_MESSAGE,
+  NOT_INVITED_MESSAGE,
   PULL_FAILED_MESSAGE,
   UNSAVED_CHANGES_MESSAGE,
   deleteAccount,
@@ -83,7 +90,7 @@ describe('계정 동기화', () => {
   it('로그아웃 전 마지막 저장이 실패하면 지우지 않고 로그아웃도 하지 않는다', async () => {
     getDoc.mockResolvedValue({ exists: () => true, data: () => ({ store: {} }) });
     await authState.callback?.(user);
-    expect(onChange).toHaveBeenCalledWith(user);
+    expect(onChange).toHaveBeenCalledWith({ ...user, role: 'owner' });
 
     localStorage.setItem('withdkis.bookings', '[{"id":"unsaved"}]');
     setDoc.mockRejectedValue(new Error('offline'));
@@ -126,7 +133,7 @@ describe('계정 동기화', () => {
     await authState.callback?.(user);
     await flush();
     expect(reload).not.toHaveBeenCalled();
-    expect(onChange).toHaveBeenCalledWith(user);
+    expect(onChange).toHaveBeenCalledWith({ ...user, role: 'owner' });
 
     // 같은 내용(내가 올린 것)은 무시
     remote.listener?.(snapshot({ bookmarks: '[{"id":"a"}]' }));
@@ -192,5 +199,60 @@ describe('계정 동기화', () => {
     await new Promise((resolve) => setTimeout(resolve, 900));
     expect(setDoc).not.toHaveBeenCalled();
     authObject.currentUser = null;
+  });
+
+  describe('초대한 사람만', () => {
+    const denied = Object.assign(new Error('denied'), { code: 'permission-denied' });
+    /** 운영자 확인은 막히고, members/{uid}는 exists 값대로, 계정 데이터는 비어 있음 */
+    const asStranger = (isMember: boolean) =>
+      getDoc.mockImplementation(async (ref: { id: string }) => {
+        if (ref.id === 'check') throw denied;
+        if (ref.id === 'u1' && getDoc.mock.calls.length === 2)
+          return { exists: () => isMember, data: () => ({}) };
+        return { exists: () => true, data: () => ({ store: {} }) };
+      });
+
+    it('초대받지 않은 사람은 들어오지 못하고 로그아웃된다', async () => {
+      asStranger(false);
+      await authState.callback?.(user);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onError).toHaveBeenCalledWith(NOT_INVITED_MESSAGE);
+      expect(signOut).toHaveBeenCalled();
+      expect(setDoc).not.toHaveBeenCalled();
+    });
+
+    it('이미 들어온 사람은 그대로 쓴다', async () => {
+      asStranger(true);
+      await authState.callback?.(user);
+      expect(onChange).toHaveBeenCalledWith({ ...user, role: 'member' });
+      expect(batchCommit).not.toHaveBeenCalled();
+    });
+
+    it('초대 링크로 왔으면 한 번에 가입하고, 코드는 지운다', async () => {
+      asStranger(false);
+      batchCommit.mockResolvedValue(undefined);
+      localStorage.setItem(INVITE_STORAGE_KEY, 'ABCDEFGHJKMN');
+      await authState.callback?.(user);
+      expect(batchSet).toHaveBeenCalledWith(
+        { id: 'u1' },
+        { code: 'ABCDEFGHJKMN', name: '나', joinedAt: 'now' }
+      );
+      expect(batchUpdate).toHaveBeenCalledWith(
+        { id: 'ABCDEFGHJKMN' },
+        { usedBy: 'u1', usedAt: 'now' }
+      );
+      expect(onChange).toHaveBeenCalledWith({ ...user, role: 'member' });
+      expect(localStorage.getItem(INVITE_STORAGE_KEY)).toBeNull();
+    });
+
+    it('이미 쓴 초대 링크면 안내하고 로그아웃된다', async () => {
+      asStranger(false);
+      batchCommit.mockRejectedValue(denied);
+      localStorage.setItem(INVITE_STORAGE_KEY, 'ABCDEFGHJKMN');
+      await authState.callback?.(user);
+      expect(onError).toHaveBeenCalledWith(INVITE_USED_MESSAGE);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(signOut).toHaveBeenCalled();
+    });
   });
 });

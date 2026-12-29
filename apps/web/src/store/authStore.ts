@@ -23,6 +23,8 @@ export interface AuthState {
   isAuthenticated: boolean;
   /** 구글 로그인 후 계정 데이터를 못 가져왔을 때 로그인 화면에 보여줄 안내 */
   cloudError: string | null;
+  /** 구글 로그인: 운영자면 'owner' (초대 관리를 보여 준다) */
+  cloudRole: 'owner' | 'member' | null;
   login: (user: User, accessToken: string, refreshToken: string) => void;
   logout: () => void;
   setUser: (user: User) => void;
@@ -37,6 +39,7 @@ export const useAuthStore = create<AuthState>((set, _get) => ({
   isLoading: true,
   isAuthenticated: false,
   cloudError: null,
+  cloudRole: null,
 
   login: (user, accessToken, refreshToken) => {
     localStorage.setItem('accessToken', accessToken);
@@ -81,12 +84,13 @@ export const useAuthStore = create<AuthState>((set, _get) => ({
       watchCloudUser(
         (cloudUser) => {
           if (!cloudUser) {
-            set({ user: null, isAuthenticated: false, isLoading: false });
+            set({ user: null, isAuthenticated: false, isLoading: false, cloudRole: null });
             return;
           }
           const profile = getLocalProfile();
           set({
             cloudError: null,
+            cloudRole: cloudUser.role,
             user: {
               ...profile,
               id: cloudUser.uid,
