@@ -1,7 +1,9 @@
 import {
   FESTIVALS_RAW,
   INDOOR_CATEGORIES,
+  PLACE_ID_MOVES,
   PLACES_RAW,
+  REMOVED_PLACES,
   TOURS_RAW,
   type PlaceCategory,
 } from '@/data/placesGuide';
@@ -207,17 +209,40 @@ export function loadMyPlaces(): MyPlaces {
     if (!raw) return { ...EMPTY_MY_PLACES, marks: {}, custom: [] };
     const data = JSON.parse(raw) as Partial<MyPlaces> & { places?: MemoPlace[] };
     if (data.version === 2) {
-      return {
+      return migrateMyPlaces({
         version: 2,
         marks: data.marks && typeof data.marks === 'object' ? data.marks : {},
         custom: Array.isArray(data.custom) ? data.custom : [],
-      };
+      });
     }
     // 예전에 메모를 그대로 붙여넣어 둔 경우: 가이드의 같은 곳에 표시를 옮긴다
     return marksFromMemoPlaces(Array.isArray(data.places) ? data.places : []);
   } catch {
     return { ...EMPTY_MY_PLACES, marks: {}, custom: [] };
   }
+}
+
+/**
+ * 목록이 바뀐 곳의 표시를 지킨다.
+ * - 이름·지역을 바로잡은 곳: 표시를 새 id로 옮긴다
+ * - 목록에서 뺀 곳: 표시가 있으면 같은 id의 '내가 추가한 곳'으로 남긴다
+ */
+export function migrateMyPlaces(data: MyPlaces): MyPlaces {
+  const marks = { ...data.marks };
+  for (const [from, to] of Object.entries(PLACE_ID_MOVES)) {
+    if (!marks[from]) continue;
+    marks[to] = { ...marks[from], ...marks[to] };
+    delete marks[from];
+  }
+  const custom = [...data.custom];
+  for (const removed of REMOVED_PLACES) {
+    if (!hasMark(marks[removed.id]) || custom.some((p) => p.id === removed.id)) continue;
+    custom.push({
+      ...buildPlace(removed.sido, removed.sigungu, removed.name, '기타', '', '', [], true),
+      id: removed.id,
+    });
+  }
+  return { version: 2, marks, custom };
 }
 
 export function saveMyPlaces(data: MyPlaces): void {
