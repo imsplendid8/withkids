@@ -1,22 +1,78 @@
 rules_version = '2';
 
-// WITHKIDS: 로그인한 사람은 자기 문서(users/{자기 uid})만 읽고 쓰고 지울 수 있다.
-// 문서 모양도 검사한다: store(브라우저 데이터 묶음)와 updatedAt(서버 시각) 두 칸만,
-// store는 키 60개 이하. 문서 한 개 최대 1MB는 Firestore가 막는다.
-// Firebase 콘솔 → Firestore Database → 규칙 탭에 이 내용을 붙여넣고 [게시]를 누른다.
+// WITHKIDS: 초대한 사람만 쓴다.
+// - 운영자: 아래 OWNER_EMAIL 자리에 운영자 구글 이메일을 넣는다 (이 파일에는 넣지 말고 콘솔에서만).
+// - 초대: 운영자가 invites/{코드}를 만들고 링크를 보낸다. 받은 사람이 로그인하면
+//   members/{uid} 만들기와 초대 사용 표시를 한 번에 해야 통과한다. 초대 하나는 한 사람만.
+// - 계정 데이터 users/{uid}: 본인이면서 운영자이거나 members에 있어야 읽고 쓴다.
+//   문서 모양도 검사한다: store(브라우저 데이터 묶음)와 updatedAt(서버 시각) 두 칸만, store는 키 60개 이하.
+// Firebase 콘솔 → Firestore Database → 규칙 탭에 붙여넣고 [게시]를 누른다.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isSelf(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+    function isOwner() {
+      return signedIn()
+        && request.auth.token.email == 'OWNER_EMAIL'
+        && request.auth.token.email_verified == true;
+    }
+    function isMember() {
+      return isOwner()
+        || (signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid)));
+    }
+    function invite(code) {
+      return /databases/$(database)/documents/invites/$(code);
     }
 
     match /users/{userId} {
-      allow read, delete: if isOwner(userId);
-      allow create, update: if isOwner(userId)
+      allow read: if isSelf(userId) && isMember();
+      // 내보내진 사람도 자기 데이터는 지울 수 있게
+      allow delete: if isSelf(userId);
+      allow create, update: if isSelf(userId) && isMember()
         && request.resource.data.keys().hasOnly(['store', 'updatedAt'])
         && request.resource.data.store is map
         && request.resource.data.store.size() <= 60
         && request.resource.data.updatedAt == request.time;
+    }
+
+    // 운영자인지 앱이 확인하는 자리 (문서는 없어도 된다)
+    match /owner/{any} {
+      allow read: if isOwner();
+    }
+
+    match /invites/{code} {
+      allow list: if isOwner();
+      allow get: if signedIn();
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(['createdAt', 'usedBy', 'usedAt'])
+        && request.resource.data.usedBy == null;
+      allow delete: if isOwner();
+      // 초대받은 사람이 쓴 것으로 표시: 아직 안 쓴 초대 + 같은 묶음에서 members/{자기 uid}를 만들 때만
+      allow update: if signedIn()
+        && resource.data.usedBy == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.usedAt == request.time
+        && existsAfter(/databases/$(database)/documents/members/$(request.auth.uid));
+    }
+
+    match /members/{userId} {
+      allow get: if isSelf(userId) || isOwner();
+      allow list: if isOwner();
+      allow delete: if isSelf(userId) || isOwner();
+      allow create: if isSelf(userId)
+        && request.resource.data.keys().hasOnly(['code', 'name', 'joinedAt'])
+        && request.resource.data.code is string
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 50
+        && request.resource.data.joinedAt == request.time
+        && exists(invite(request.resource.data.code))
+        && get(invite(request.resource.data.code)).data.usedBy == null
+        && getAfter(invite(request.resource.data.code)).data.usedBy == userId;
     }
   }
 }

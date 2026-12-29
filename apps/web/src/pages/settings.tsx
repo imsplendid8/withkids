@@ -139,7 +139,7 @@ function useInstall() {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, isAuthenticated, logout } = useAuthStore();
+  const { user, isAuthenticated, logout, cloudRole } = useAuthStore();
   const settings = useDisplayStore((state) => state.settings);
   const update = useDisplayStore((state) => state.update);
   const { canPrompt, installed, ios, install } = useInstall();
@@ -290,6 +290,23 @@ export default function SettingsPage() {
                 {deleting ? '지우는 중…' : '탈퇴하고 내 데이터 모두 지우기'}
               </button>
             )}
+          </Section>
+        )}
+
+        {cloudRole === 'owner' && (
+          <Section title="초대">
+            <Link
+              href="/invites"
+              className="flex items-center gap-3 px-4 py-3.5 text-gray-900 hover:bg-gray-50 first:rounded-t-2xl last:rounded-b-2xl"
+            >
+              <span className="flex-1">
+                <span className="block font-medium">초대 관리</span>
+                <span className="block text-sm text-gray-500">
+                  초대 링크를 만들고, 들어온 사람을 확인해요
+                </span>
+              </span>
+              <FiChevronRight className="text-gray-400" />
+            </Link>
           </Section>
         )}
 

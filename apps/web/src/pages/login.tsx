@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import { useAuthStore, type User } from '@/store/authStore';
 import { apiClient } from '@/lib/api';
 import { BASE_PATH, STATIC_MODE } from '@/lib/staticMode';
-import { CLOUD_ENABLED, signInWithGoogle } from '@/lib/cloud';
+import { CLOUD_ENABLED, isInviteCode, rememberInvite, signInWithGoogle } from '@/lib/cloud';
 import { safeNext } from '@/lib/returnTo';
 
 export default function LoginPage() {
@@ -21,6 +21,8 @@ export default function LoginPage() {
     if (STATIC_MODE) {
       // ?next= 를 읽으려면 주소 해석이 끝나야 한다
       if (!router.isReady) return;
+      // 초대 링크로 들어왔으면 로그인이 끝날 때까지 코드를 들고 있는다
+      rememberInvite(router.query.invite);
       if (!CLOUD_ENABLED || (!isAuthLoading && isAuthenticated))
         router.replace(safeNext(router.query.next) ?? '/dashboard');
       return;
@@ -70,6 +72,11 @@ export default function LoginPage() {
             <h1 className="text-2xl font-bold text-gray-900 mt-4">WITHKIDS</h1>
             <p className="text-gray-600 mt-1">아이와 갈 체험·축제를 한곳에서</p>
           </div>
+          {isInviteCode(router.query.invite) && !(error || cloudError) && (
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded text-blue-800 text-sm">
+              초대받으셨어요. 구글로 로그인하면 바로 쓸 수 있어요.
+            </div>
+          )}
           {(error || cloudError) && (
             <div className="p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
               {error || cloudError}

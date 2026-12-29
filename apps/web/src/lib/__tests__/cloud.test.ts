@@ -73,3 +73,28 @@ describe('계정에 올리는 브라우저 데이터', () => {
     expect(localStorage.getItem('other')).toBe('keep');
   });
 });
+
+describe('초대 코드', () => {
+  it('헷갈리는 글자 없이 12글자를 만든다', () => {
+    const { newInviteCode, isInviteCode } = jest.requireActual('../cloud');
+    const code = newInviteCode((n: number) => Uint8Array.from({ length: n }, (_, i) => i * 7));
+    expect(code).toHaveLength(12);
+    expect(code).not.toMatch(/[0O1lI]/);
+    expect(isInviteCode(code)).toBe(true);
+  });
+
+  it('주소에 들어온 이상한 값은 초대 코드로 받지 않는다', () => {
+    const { isInviteCode } = jest.requireActual('../cloud');
+    expect(isInviteCode('abc')).toBe(false);
+    expect(isInviteCode('../users/x')).toBe(false);
+    expect(isInviteCode(['ABCDEFGHJK'])).toBe(false);
+    expect(isInviteCode('ABCDEFGHJKMN')).toBe(true);
+  });
+
+  it('초대 링크는 로그인 화면으로 간다', () => {
+    const { inviteLink } = jest.requireActual('../cloud');
+    expect(inviteLink('ABCDEFGHJKMN', 'https://x.github.io', '/withkids')).toBe(
+      'https://x.github.io/withkids/login/?invite=ABCDEFGHJKMN'
+    );
+  });
+});

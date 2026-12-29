@@ -71,10 +71,160 @@ export function restoreLocal(storage: Storage, data: Record<string, string>): vo
 
 // ── Firebase 연결 ─────────────────────────────────────────────
 
+export type CloudRole = 'owner' | 'member';
+
 export interface CloudUser {
   uid: string;
   email: string;
   displayName: string;
+  role: CloudRole;
+}
+
+// ── 초대한 사람만 쓰기 ────────────────────────────────────────
+//
+// Firestore 규칙이 막는다: 운영자(규칙에 적은 이메일)와 members/{uid}가 있는 사람만 계정 데이터를 읽고 쓴다.
+// 초대 링크(/login?invite=코드)로 들어와 로그인하면 members/{uid}를 만들고 초대(invites/{코드})를 쓴 것으로 표시한다.
+// 둘은 한 번에(batch) 써야 규칙을 통과한다. 초대 하나는 한 사람만 쓸 수 있다.
+
+/** 초대 코드를 로그인이 끝날 때까지 들고 있는 곳 (계정에 올리지 않는 키) */
+export const INVITE_STORAGE_KEY = 'withkids.inviteCode';
+
+export const NOT_INVITED_MESSAGE =
+  '초대받은 분만 쓸 수 있어요. 받은 초대 링크로 다시 들어와 주세요.';
+export const INVITE_USED_MESSAGE =
+  '이미 쓰였거나 없는 초대 링크예요. 초대한 분께 새 링크를 받아 주세요.';
+
+export function isInviteCode(code: unknown): code is string {
+  return typeof code === 'string' && /^[A-Za-z0-9]{8,32}$/.test(code);
+}
+
+export function rememberInvite(code: unknown): void {
+  if (isInviteCode(code)) window.localStorage.setItem(INVITE_STORAGE_KEY, code);
+}
+
+export function pendingInvite(): string | null {
+  const code = window.localStorage.getItem(INVITE_STORAGE_KEY);
+  return isInviteCode(code) ? code : null;
+}
+
+/** 헷갈리는 글자(0·O·1·l·I)를 뺀 12글자 */
+export function newInviteCode(random: (n: number) => Uint8Array = randomBytes): string {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  return Array.from(random(12), (b) => letters[b % letters.length]).join('');
+}
+
+function randomBytes(n: number): Uint8Array {
+  return crypto.getRandomValues(new Uint8Array(n));
+}
+
+const errorCode = (error: unknown) => (error as { code?: string }).code ?? '';
+
+/** 운영자·초대받은 사람이면 역할을, 아니면 안내 문구를 돌려준다. 연결 문제는 그대로 던진다 */
+async function checkAccess(uid: string, name: string): Promise<CloudRole | { denied: string }> {
+  const { db } = await connect();
+  const { doc, getDoc, writeBatch, serverTimestamp } = await import('firebase/firestore');
+  // 운영자만 읽을 수 있는 자리 (문서가 없어도 읽기 허락 여부로 안다)
+  try {
+    await getDoc(doc(db, 'owner', 'check'));
+    return 'owner';
+  } catch (error) {
+    if (errorCode(error) !== 'permission-denied') throw error;
+  }
+  const member = await getDoc(doc(db, 'members', uid));
+  if (member.exists()) return 'member';
+
+  const code = pendingInvite();
+  if (!code) return { denied: NOT_INVITED_MESSAGE };
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'members', uid), {
+    code,
+    name: name.slice(0, 50),
+    joinedAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'invites', code), { usedBy: uid, usedAt: serverTimestamp() });
+  try {
+    await batch.commit();
+  } catch (error) {
+    if (errorCode(error) !== 'permission-denied' && errorCode(error) !== 'not-found') throw error;
+    window.localStorage.removeItem(INVITE_STORAGE_KEY);
+    return { denied: INVITE_USED_MESSAGE };
+  }
+  window.localStorage.removeItem(INVITE_STORAGE_KEY);
+  return 'member';
+}
+
+export interface Invite {
+  code: string;
+  createdAt: Date | null;
+  usedBy: string | null;
+  usedAt: Date | null;
+}
+
+export interface Member {
+  uid: string;
+  name: string;
+  joinedAt: Date | null;
+}
+
+type Timestamp = { toDate(): Date } | null | undefined;
+const toDate = (t: Timestamp) => (t && typeof t.toDate === 'function' ? t.toDate() : null);
+
+/** 운영자: 초대 링크 목록 (최근 것 먼저) */
+export async function listInvites(): Promise<Invite[]> {
+  const { db } = await connect();
+  const { collection, getDocs } = await import('firebase/firestore');
+  const snapshot = await getDocs(collection(db, 'invites'));
+  return snapshot.docs
+    .map((d) => ({
+      code: d.id,
+      createdAt: toDate(d.data().createdAt),
+      usedBy: (d.data().usedBy as string | null) ?? null,
+      usedAt: toDate(d.data().usedAt),
+    }))
+    .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+}
+
+export async function createInvite(): Promise<string> {
+  const { db } = await connect();
+  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore');
+  const code = newInviteCode();
+  await setDoc(doc(db, 'invites', code), {
+    createdAt: serverTimestamp(),
+    usedBy: null,
+    usedAt: null,
+  });
+  return code;
+}
+
+export async function deleteInvite(code: string): Promise<void> {
+  const { db } = await connect();
+  const { doc, deleteDoc } = await import('firebase/firestore');
+  await deleteDoc(doc(db, 'invites', code));
+}
+
+/** 운영자: 초대로 들어온 사람 목록 */
+export async function listMembers(): Promise<Member[]> {
+  const { db } = await connect();
+  const { collection, getDocs } = await import('firebase/firestore');
+  const snapshot = await getDocs(collection(db, 'members'));
+  return snapshot.docs
+    .map((d) => ({
+      uid: d.id,
+      name: (d.data().name as string) || '이름 없음',
+      joinedAt: toDate(d.data().joinedAt),
+    }))
+    .sort((a, b) => (b.joinedAt?.getTime() ?? 0) - (a.joinedAt?.getTime() ?? 0));
+}
+
+/** 운영자: 더 이상 못 쓰게 한다 (그 사람의 계정 데이터는 본인만 지울 수 있다) */
+export async function removeMember(uid: string): Promise<void> {
+  const { db } = await connect();
+  const { doc, deleteDoc } = await import('firebase/firestore');
+  await deleteDoc(doc(db, 'members', uid));
+}
+
+export function inviteLink(code: string, origin: string, basePath: string): string {
+  return `${origin}${basePath}/login/?invite=${code}`;
 }
 
 type Auth = import('firebase/auth').Auth;
@@ -251,6 +401,25 @@ export async function watchCloudUser(
       onChange(null);
       return;
     }
+    let role: CloudRole;
+    try {
+      const access = await checkAccess(user.uid, user.displayName ?? '');
+      if (typeof access !== 'string') {
+        currentUid = null;
+        onError(access.denied);
+        const { signOut } = await import('firebase/auth');
+        await signOut(auth).catch(() => undefined);
+        return;
+      }
+      role = access;
+    } catch (error) {
+      console.error('사용 권한을 확인하지 못했습니다:', error);
+      currentUid = null;
+      onError(PULL_FAILED_MESSAGE);
+      const { signOut } = await import('firebase/auth');
+      await signOut(auth).catch(() => undefined);
+      return;
+    }
     let changed = false;
     try {
       changed = await pullOrSeed(user.uid);
@@ -274,7 +443,12 @@ export async function watchCloudUser(
     watchRemote(user.uid).catch((error) =>
       console.error('실시간 동기화를 시작하지 못했습니다:', error)
     );
-    onChange({ uid: user.uid, email: user.email ?? '', displayName: user.displayName ?? '' });
+    onChange({
+      uid: user.uid,
+      email: user.email ?? '',
+      displayName: user.displayName ?? '',
+      role,
+    });
   });
   // 창을 닫기 직전 아직 안 올린 변경이 있으면 바로 올려 본다
   window.addEventListener('pagehide', () => {
@@ -355,6 +529,7 @@ export async function deleteAccount(): Promise<void> {
   currentUid = null;
 
   await deleteDoc(doc(db, 'users', uid));
+  await deleteDoc(doc(db, 'members', uid)).catch(() => undefined);
   try {
     await deleteUser(user);
   } catch (error) {
